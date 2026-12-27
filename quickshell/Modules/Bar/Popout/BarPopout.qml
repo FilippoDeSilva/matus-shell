@@ -74,7 +74,7 @@ Item {
     readonly property bool isLeft: isHugging && (isDockedLeft || (!isAnchored && effectiveAnchorSection === "left"))
     readonly property bool isMiddle: !isLeft && !isRight
     readonly property bool isConnected: connectedMode && !(bar && bar.geometry.isIsolated && !isEdgeAnchored)
-    readonly property int roundedCornerRadius: Theming.bulgeSize
+    readonly property int roundedCornerRadius: MatusConfig.appearance.popoutRoundCornerSize
     readonly property bool doubleRoundedCorners: root.isConnected && (!root.isHugging || (!root.isLeft && !root.isRight && !root.isDockedTop && !root.isDockedBottom))
     readonly property int connectionPadding: isConnected ? (doubleRoundedCorners ? root.roundedCornerRadius * 2 : root.roundedCornerRadius) : 0
     readonly property bool hasBottomCorner: isHugging && isConnected && (isRight || isLeft)
@@ -378,6 +378,7 @@ Item {
     onPopupWidthChanged: root.reanchor()
     onPopupHeightChanged: root.reanchor()
     onContentHeightChanged: root.reanchor()
+    onRoundedCornerRadiusChanged: root.reanchor()
 
     onIsOpenChanged: {
         if (isOpen) {

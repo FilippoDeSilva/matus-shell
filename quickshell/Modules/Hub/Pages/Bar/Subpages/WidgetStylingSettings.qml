@@ -252,6 +252,22 @@ HubPageBase {
         }
     }
 
+    MatusStepperRow {
+        id: popoutRoundCornerSizeStepper
+
+        visible: MatusConfig.appearance.popoutMode === "connected"
+        title: "Round corner size"
+        subtitle: "Rounding size of connected popout corners and fillets"
+        iconName: "rounded_corner"
+        configKey: "appearance.popoutRoundCornerSize"
+        defaultValue: 24
+        value: MatusConfig.appearance.popoutRoundCornerSize
+        from: 0
+        to: 40
+        stepSize: 2
+        suffix: " px"
+    }
+
     // Widget dimensions
     HubSectionHeader {
         text: "Dimensions"

@@ -332,6 +332,21 @@ Singleton {
         },
         {
             route: "bar/grouping",
+            section: "POPOUTS",
+            title: "Round corner size",
+            subtitle: "Rounding size of connected popout corners and fillets",
+            keywords: "popout round corner radius fillet connected silhouette",
+            controlType: "stepper",
+            iconName: "rounded_corner",
+            configKey: "appearance.popoutRoundCornerSize",
+            defaultValue: 24,
+            from: 0,
+            to: 40,
+            step: 2,
+            suffix: " px"
+        },
+        {
+            route: "bar/grouping",
             section: "DIMENSIONS",
             title: "Pill height",
             subtitle: "Inner height of widget pills",

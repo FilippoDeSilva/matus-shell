@@ -48,10 +48,11 @@ Item {
         return p.isLeft ? "barLeft" : p.isRight ? "barRight" : "barMiddle"
     }
 
-    function _buildBarShape(p: var, index: int, lg: real, material: int): var {
+    function _buildBarShape(p: var, index: int, material: int): var {
         const orientation = p.isSideOpen ? BlobFieldShapes.Vertical : BlobFieldShapes.Horizontal
         const edge = p.growthEdge
-        const corners = BlobFieldShapes.edgeCorners(orientation, edge === BarGeometry.Edge.Start, lg)
+        const filletSize = p.roundedCornerRadius
+        const corners = BlobFieldShapes.edgeCorners(orientation, edge === BarGeometry.Edge.Start, filletSize)
         // Hugging popouts keep their docked-edge corners at 0.
         if (p.isHugging) {
             if (p.isSideOpen) {
@@ -66,7 +67,6 @@ Item {
                     corners[edge === BarGeometry.Edge.Start ? "br" : "tr"] = 0
             }
         }
-        const filletSize = p.roundedCornerRadius
         const acrossWidth = p.acrossExtentFor(p.popupWidth)
         const acrossHeight = p.acrossExtentFor(p.contentHeight)
         const flareLeft = orientation === BlobFieldShapes.Horizontal && (p.isRight || p.doubleRoundedCorners)
@@ -88,7 +88,7 @@ Item {
         })
     }
 
-    function _buildTopShape(p: var, index: int, lg: real, material: int): var {
+    function _buildTopShape(p: var, index: int, material: int): var {
         const across = p.acrossExtentFor(p.contentHeight)
         if (across <= 0)
             return null
@@ -100,7 +100,7 @@ Item {
         const bodyAcross = across + (root.frameActive ? 0 : p.bgY)
         const fuseScale = BlobJelly.fuseScale(Math.min(bodyWidth, bodyAcross), fillet)
         const body = BlobJelly.rectFor(Qt.rect(bodyX, bodyY, bodyWidth, bodyAcross), true, p.stretch, true, p.compressJelly)
-        return BlobFieldShapes.bodyShape("popoutTop-" + index, body, BlobFieldShapes.edgeCorners(BlobFieldShapes.Horizontal, true, lg), {
+        return BlobFieldShapes.bodyShape("popoutTop-" + index, body, BlobFieldShapes.edgeCorners(BlobFieldShapes.Horizontal, true, fillet), {
             joins: root.frameActive ? "frame" : "popoutTopEdge",
             fuse: fillet * fuseScale,
             material: material
@@ -112,7 +112,6 @@ Item {
         if (list.length === 0)
             return []
         const shapes = []
-        const lg = Theming.radiusLg
         const material = root._barConnected ? 0 : 1
         let addedTopEdge = false
         for (let i = 0; i < list.length; i++) {
@@ -120,7 +119,7 @@ Item {
             if (!p || !p.isConnected)
                 continue
             if (p.isEdgeAnchored === true) {
-                const topShape = root._buildTopShape(p, i, lg, material)
+                const topShape = root._buildTopShape(p, i, material)
                 if (!topShape)
                     continue
                 shapes.push(topShape)
@@ -131,7 +130,7 @@ Item {
                     shapes.push(BlobFieldShapes.edgeShape("popoutTopEdge", Qt.rect(-fillet, -fillet, winW + 2 * fillet, fillet), material))
                 }
             } else {
-                shapes.push(root._buildBarShape(p, i, lg, material))
+                shapes.push(root._buildBarShape(p, i, material))
             }
         }
         return shapes

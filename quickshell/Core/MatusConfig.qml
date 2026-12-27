@@ -938,6 +938,15 @@ Item {
                 property string shellBorderColor: "primary"
                 property real shellBorderOpacity: 0.3
                 property string popoutMode: "connected"
+                property int popoutRoundCornerSize: 24
+
+                onPopoutRoundCornerSizeChanged: {
+                    const clamped = Math.max(0, Math.min(40, popoutRoundCornerSize))
+                    if (clamped !== popoutRoundCornerSize) {
+                        MatusLogger.error("Cfg", "appearance.popoutRoundCornerSize " + popoutRoundCornerSize + " out of range (0-40), clamped to " + clamped)
+                        popoutRoundCornerSize = clamped
+                    }
+                }
             }
 
             property JsonObject animation: JsonObject {
