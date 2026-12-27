@@ -9,7 +9,6 @@ import qs.Services
 import qs.Components.Animations
 import qs.Components.Buttons
 import qs.Components.Inputs
-import qs.Components.Shapes
 import qs.Components.Visual
 import qs.Modules.Hub
 
@@ -50,7 +49,7 @@ Rectangle {
     }
     readonly property real _sideStripWidth: root._parked.length > 0 ? Math.round(148 * Theming.paddingMultiplier) : 0
     readonly property real _padH: Math.round(28 * Theming.paddingMultiplier)
-    readonly property real _headerH: Math.round(68 * Theming.paddingMultiplier)
+    readonly property real _headerH: Math.round(52 * Theming.paddingMultiplier)
     readonly property real _roomW: Math.max(120, root.width - root._padH * 2 - root._sideStripWidth)
     readonly property real _maxMonitorW: Math.max(...(root._active.length > 0 ? root._active : [
             {
@@ -65,7 +64,7 @@ Rectangle {
     readonly property real _fitScale: Math.min(root._roomW / Math.max(1, root._box.w), Math.round(220 * Theming.paddingMultiplier) / Math.max(1, root._box.h), Math.round(380 * Theming.paddingMultiplier) / Math.max(1, root._maxMonitorW))
     readonly property real _k: root._fitScale * 1.3 * root._zoomMultiplier
     readonly property real _left0: root._padH + (root._roomW - root._box.w * root._k) / 2
-    readonly property real _top0: root._headerH + Math.round(18 * Theming.paddingMultiplier)
+    readonly property real _top0: root._headerH + Math.round(16 * Theming.paddingMultiplier)
     readonly property string _wallpaperUrl: {
         const p = MatusWallpaperService.currentPath
         if (!p || p === "")
@@ -166,54 +165,26 @@ Rectangle {
     color: root.effTone.row
     clip: true
 
-    // Clipped subtle watermark behind the desk layout
-    ClippingRectangle {
-        anchors.fill: parent
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
-        color: "transparent"
-
-        MaterialWatermark {
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: Math.round(-20 * Theming.paddingMultiplier)
-            anchors.bottomMargin: Math.round(-16 * Theming.paddingMultiplier)
-            color: Theming.withAlpha(root.effTone.acc, 0.055)
-            scale: 1.45
-        }
-    }
-
-    // Canvas header with status pill, title, zoom pill group, and power toggle
+    // Canvas header with status pill, zoom stepper, and power toggle
     RowLayout {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.leftMargin: Math.round(24 * Theming.paddingMultiplier)
         anchors.rightMargin: Math.round(20 * Theming.paddingMultiplier)
-        anchors.topMargin: Math.round(18 * Theming.paddingMultiplier)
+        anchors.topMargin: Math.round(16 * Theming.paddingMultiplier)
         spacing: Math.round(10 * Theming.spacingMultiplier)
 
-        ColumnLayout {
+        DeviceMetaPill {
+            Layout.alignment: Qt.AlignVCenter
+            tone: root.effTone
+            accentDot: true
+            dotColor: root.interactive ? root.effTone.acc : root.effTone.onVariant
+            text: root.monitors.length === 0 ? "No displays detected" : (root._active.length > 1 ? "Desk layout · Drag to arrange" : "Desk layout · " + (root.monitors.length === 1 ? "1 display" : root.monitors.length + " displays"))
+        }
+
+        Item {
             Layout.fillWidth: true
-            spacing: Math.round(4 * Theming.spacingMultiplier)
-
-            DeviceMetaPill {
-                tone: root.effTone
-                accentDot: true
-                dotColor: root.interactive ? root.effTone.acc : root.effTone.onVariant
-                text: root._active.length > 1 ? "Desk layout · Drag to arrange" : "Desk layout · " + (root.monitors.length === 1 ? "1 display" : root.monitors.length + " displays")
-            }
-
-            MatusText {
-                text: root._selected ? (root._selected.title + " · " + root._selected.name) : "No displays detected"
-                color: root.effTone.on
-                size: Math.round(18 * Theming.fontMultiplier)
-                weight: MatusText.Weight.DemiBold
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
         }
 
         // Zoom control stepper
@@ -231,6 +202,7 @@ Rectangle {
 
         // Enable / disable selected display toggle
         MatusButton {
+            Layout.alignment: Qt.AlignVCenter
             visible: root.monitors.length > 1 && root._selected !== null
             enabled: root.interactive && root._canDisableSelected
             iconName: (root._selected?.on ?? true) ? "visibility" : "visibility_off"
@@ -399,7 +371,13 @@ Rectangle {
 
                         MatusText {
                             Layout.fillWidth: true
-                            text: screen.m ? screen.m.name : ""
+                            text: {
+                                if (!screen.m)
+                                    return ""
+                                if (screen.placed && screen.m.title && screen.m.title !== screen.m.name)
+                                    return screen.m.title + " · " + screen.m.name
+                                return screen.m.name
+                            }
                             color: screen.chosen ? root.effTone.accOn : root.effTone.on
                             size: Math.round(12 * Theming.fontMultiplier)
                             weight: MatusText.Weight.DemiBold
