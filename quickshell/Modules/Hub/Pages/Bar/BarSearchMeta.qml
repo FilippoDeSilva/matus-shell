@@ -1257,26 +1257,7 @@ Singleton {
             controlType: "nav"
         },
         {
-            route: "bar/dashboard",
-            section: "DASHBOARD",
-            title: "Dashboard",
-            subtitle: "Dashboard popout pages and widgets",
-            keywords: "dashboard popout widgets clock timer notes weather",
-            controlType: "nav",
-            iconName: "dashboard"
-        },
-        {
-            route: "bar/dashboard",
-            section: "DASHBOARD",
-            title: "Show navigation tab",
-            subtitle: "Dashboard popout shows the vertical rail on the right",
-            keywords: "dashboard navigation rail tab vertical",
-            controlType: "toggle",
-            iconName: "segment",
-            configKey: "bar.dashboard.showNav"
-        },
-        {
-            route: "bar/dashboard",
+            route: "bar/look",
             section: "DASHBOARD",
             title: "Dashboard style",
             subtitle: "Float or connected dashboard surface",

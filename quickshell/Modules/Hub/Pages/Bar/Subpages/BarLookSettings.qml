@@ -246,15 +246,29 @@ HubPageBase {
     }
 
     HubSectionHeader {
+        visible: root.isVertical
         text: "Dashboard"
     }
 
-    HubNavRow {
-        id: dashboardNavRow
+    MatusConnectedRow {
+        visible: root.isVertical
+        interactive: false
+        iconName: "page_header"
+        title: "Dashboard style"
+        active: true
+        subtitle: MatusConfig.bar.dashboard.mode === "connected" ? "Connected to the top screen edge" : "Floating top-edge panel"
 
-        iconName: "dashboard"
-        title: "Dashboard Settings"
-        subtitle: "Configure Dashboard navigation rail and vertical Dashboard style"
-        onClicked: root.hubState.openSubPage("bar/dashboard")
+        rightChildren: [
+            MatusConnectedButton {
+                mode: MatusConnectedButton.Mode.TextOnly
+                model: ["Float", "Connected"]
+                currentIndex: MatusConfig.bar.dashboard.mode === "connected" ? 1 : 0
+                onSelected: function (index) {
+                    const mode = index === 1 ? "connected" : "float"
+                    MatusConfig.bar.dashboard.mode = mode
+                    MatusLogger.log("Set", "Dashboard mode: " + mode)
+                }
+            }
+        ]
     }
 }
