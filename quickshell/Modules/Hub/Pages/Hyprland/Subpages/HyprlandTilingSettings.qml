@@ -299,7 +299,7 @@ HubPageBase {
                 maxValue: 1.0
                 stepSize: 0.05
                 decimals: 2
-                value: Number(root._scrolling.columnWidth ?? 0.9)
+                value: Number(root._scrolling.columnWidth ?? 0.5)
                 isOverridden: MatusWindowsService.isOverridden("scrolling.columnWidth")
                 onSliderValueChanged: v => MatusWindowsService.patch({
                         scrolling: {
@@ -341,7 +341,7 @@ HubPageBase {
                         tone: root.tone
                         mode: MatusConnectedButton.Mode.TextOnly
                         model: ["Center", "Fit"]
-                        currentIndex: Math.max(0, Math.min(1, Math.round(root._scrolling.focusFitMethod ?? 0)))
+                        currentIndex: Math.max(0, Math.min(1, Math.round(root._scrolling.focusFitMethod ?? 1)))
                         onSelected: index => MatusWindowsService.patch({
                                 scrolling: {
                                     focusFitMethod: index
