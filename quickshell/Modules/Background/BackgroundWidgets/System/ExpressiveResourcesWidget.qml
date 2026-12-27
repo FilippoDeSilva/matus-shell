@@ -129,5 +129,13 @@ BackgroundWidgetRoot {
         screenHeight: root._screenHeight
         waveEnabled: root._isWaveMode
         phase: root._phase + phaseOffset
+        borderWidth: root.outerBorderWidth
+        borderColor: root.cardBorderColor
+        showShadows: root.showShadows
+        shadowColor: root.shadowColor
+        shadowOpacity: root.shadowOpacity
+        shadowBlurMax: Math.round(root.shadowBlur)
+        shadowBlur: root.shadowBlurNormalized
+        shadowOffsetY: root.shadowOffsetY
     }
 }

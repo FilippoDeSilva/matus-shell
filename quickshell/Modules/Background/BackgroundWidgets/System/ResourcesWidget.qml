@@ -481,6 +481,11 @@ BackgroundWidgetRoot {
             }
         }
 
+        // Soft drop shadow (zero-FBO analytical shadow, gated on global showShadows)
+        BackgroundWidgetShadow {
+            radius: card.cornerRadius
+        }
+
         // Blur mode: real-time bokeh dither blur
         Loader {
             active: root.isBlur
@@ -504,7 +509,7 @@ BackgroundWidgetRoot {
             anchors.fill: parent
             radius: card.cornerRadius
             color: card.activeCardBg
-            border.width: root.cardBorderWidth
+            border.width: root.outerBorderWidth
             border.color: card.isWarning ? Theming.withAlpha(Theming.error, 0.55) : root.cardBorderColor
 
             Behavior on color {

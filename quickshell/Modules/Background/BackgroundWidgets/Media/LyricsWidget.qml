@@ -9,6 +9,7 @@ import qs.Services
 import qs.Components.Animations
 import qs.Components.Shapes
 import qs.Components.Visual
+import qs.Modules.Background.BackgroundWidgets.Components
 import qs.Modules.Bar.Popout.Dashboard.Music
 
 // Desktop lyrics widget displaying synced/unsynced lyrics with native font sizing and alignment
@@ -72,6 +73,9 @@ Item {
         const p4 = p3 ? p3.parent : null
         return (p4 ? p4.y : 0) + (p3 ? p3.y : 0) + (p2 ? p2.y : 0) + (p1 ? p1.y : 0) + root.y
     }
+
+    readonly property real _outerBorderWidth: MatusWidgetRegistry.resolveBorderWidth(MatusConfig.backgroundWidgets.showBorders, MatusConfig.backgroundWidgets.borderWidth)
+    readonly property color _cardBorderColor: MatusWidgetRegistry.resolveBorderColor(MatusConfig.backgroundWidgets.borderColorRole, root.backgroundType)
 
     readonly property real _cornerRadius: 26
 
@@ -137,6 +141,12 @@ Item {
         target: root
     }
 
+    // Soft drop shadow (zero-FBO analytical shadow when card backdrop is enabled)
+    BackgroundWidgetShadow {
+        active: root.showBackground
+        radius: root._cornerRadius
+    }
+
     // Card background loader
     Loader {
         id: backdropLoader
@@ -152,6 +162,16 @@ Item {
                 return artBackdrop
             return defaultBackdrop
         }
+    }
+
+    // Outer border overlay when card backdrop is enabled
+    Rectangle {
+        anchors.fill: parent
+        radius: root._cornerRadius
+        color: "transparent"
+        border.width: root._outerBorderWidth
+        border.color: root._cardBorderColor
+        visible: root.showBackground && root._outerBorderWidth > 0
     }
 
     // Main lyrics viewport

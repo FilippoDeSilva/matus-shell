@@ -32,6 +32,25 @@ BackgroundWidgetRoot {
     width: implicitWidth
     height: implicitHeight
 
+    // Rounded mode drop shadow (zero-FBO analytical shadow, unclipped)
+    BackgroundWidgetShadow {
+        active: root._isRounded
+        radius: root.cornerRadius
+    }
+
+    // Custom M3 shape drop shadow (padded, unclipped)
+    BackgroundWidgetShapeShadow {
+        anchors.fill: parent
+        z: -1
+        active: root.showShadows && !root._isRounded
+        shapeString: root.shapeName
+        shadowColor: root.shadowColor
+        shadowOpacity: root.shadowOpacity
+        shadowBlurMax: Math.round(root.shadowBlur)
+        shadowBlur: root.shadowBlurNormalized
+        shadowOffsetY: root.shadowOffsetY
+    }
+
     MatusSupersampled {
         anchors.fill: parent
         renderScale: root.renderScale
@@ -90,6 +109,25 @@ BackgroundWidgetRoot {
                         }
                     }
                 }
+            }
+
+            // Rounded Mode border overlay
+            Rectangle {
+                anchors.fill: parent
+                radius: root.cornerRadius
+                color: "transparent"
+                border.width: root.outerBorderWidth * root.renderScale
+                border.color: root.cardBorderColor
+                visible: root._isRounded && root.outerBorderWidth > 0
+            }
+
+            // Custom M3 Shape Mode border overlay
+            MaterialShapeBorder {
+                anchors.fill: parent
+                shapeString: root.shapeName
+                borderWidth: root.outerBorderWidth * root.renderScale
+                borderColor: root.cardBorderColor
+                visible: !root._isRounded && root.outerBorderWidth > 0
             }
         }
     }

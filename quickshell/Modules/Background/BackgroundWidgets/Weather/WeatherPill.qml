@@ -24,10 +24,32 @@ BackgroundWidgetRoot {
     width: implicitWidth
     height: implicitHeight
 
+    // Unclipped drop shadow behind pill silhouette
+    BackgroundWidgetShapeShadow {
+        anchors.fill: parent
+        z: -1
+        active: root.showShadows
+        shape: MaterialShape.Shape.Pill
+        shadowColor: root.shadowColor
+        shadowOpacity: root.shadowOpacity
+        shadowBlurMax: Math.round(root.shadowBlur)
+        shadowBlur: root.shadowBlurNormalized
+        shadowOffsetY: root.shadowOffsetY
+    }
+
     // Lazy-loaded style backdrops so Material allocates zero mask/blur FBOs
     Loader {
         anchors.fill: parent
         sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isWallpaper ? wallpaperBackdrop : null))
+    }
+
+    // Outer pill border overlay
+    MaterialShapeBorder {
+        anchors.fill: parent
+        shape: MaterialShape.Shape.Pill
+        borderWidth: root.outerBorderWidth
+        borderColor: root.cardBorderColor
+        visible: root.outerBorderWidth > 0
     }
 
     // 1. Solid Material Pill
