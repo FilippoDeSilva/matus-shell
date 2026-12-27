@@ -17,6 +17,7 @@
   jq,
   git,
   xdg-utils,
+  fish,
   fontconfig,
   cava,
   cliphist,
