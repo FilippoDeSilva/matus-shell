@@ -112,7 +112,7 @@ MatusConnectedRect {
                 text: root.title
                 color: root.active ? root.activeFgColor : root.inactiveFgColor
                 size: root._hubStyled ? Theming.fontSizeSmall : Theming.fontSizeNormal
-                weight: root.active ? MatusText.Weight.DemiBold : MatusText.Weight.Medium
+                weight: MatusText.Weight.Medium
                 Layout.fillWidth: true
                 elide: Text.ElideRight
             }
