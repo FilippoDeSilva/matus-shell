@@ -32,7 +32,6 @@ MatusConnectedRect {
     property bool soundEnabled: true
     readonly property bool _hasTitle: root.title !== ""
     readonly property bool _hasSubtitle: root.mode === MatusSliderRow.Mode.TitleSubtitle && root.subtitle !== ""
-    readonly property real _horizontalInset: Math.round(8 * Theming.paddingMultiplier)
     readonly property real _verticalInset: Math.round(6 * Theming.paddingMultiplier)
     readonly property real _bottomInset: Math.round(10 * Theming.paddingMultiplier)
 
@@ -61,9 +60,8 @@ MatusConnectedRect {
     Column {
         id: layoutColumn
 
-        x: root._horizontalInset
         y: root._verticalInset
-        width: parent.width - (root._horizontalInset * 2)
+        width: parent.width
         spacing: Math.round(6 * Theming.spacingMultiplier)
 
         // Header row with the title, value chip, and reset control.
@@ -78,8 +76,6 @@ MatusConnectedRect {
                 id: rowLayout
 
                 anchors.fill: parent
-                anchors.leftMargin: Math.round(8 * Theming.paddingMultiplier)
-                anchors.rightMargin: Math.round(12 * Theming.paddingMultiplier)
                 tone: root.effTone
                 title: root._hasTitle ? root.title : ""
                 subtitle: root._hasSubtitle ? root.subtitle : ""
@@ -113,8 +109,8 @@ MatusConnectedRect {
         MatusSlider {
             id: slider
 
-            x: root._horizontalInset
-            width: parent.width - (root._horizontalInset * 2)
+            x: Theming.spacingLg
+            width: parent.width - (Theming.spacingLg * 2)
             tone: root.effTone
             variant: root.sliderVariant
             revealActive: root.revealActive

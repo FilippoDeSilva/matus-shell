@@ -27,7 +27,6 @@ MatusConnectedRect {
     property bool showUnfocusedBorder: true
     property alias textInput: inputField
     property alias rightChildren: rowLayout.rightChildren
-    readonly property real _horizontalInset: Math.round(16 * Theming.paddingMultiplier)
     readonly property real _verticalInset: Math.round(12 * Theming.paddingMultiplier)
 
     signal textSubmitted(string text)
@@ -48,9 +47,8 @@ MatusConnectedRect {
     Column {
         id: contentColumn
 
-        x: root._horizontalInset
         y: root._verticalInset
-        width: parent.width - (root._horizontalInset * 2)
+        width: parent.width
         spacing: Theming.spacingLg
 
         // Header with the title and top-right reset action.
@@ -65,8 +63,6 @@ MatusConnectedRect {
                 id: rowLayout
 
                 anchors.fill: parent
-                anchors.leftMargin: 0
-                anchors.rightMargin: 0
                 tone: root.effTone
                 rightChildren: [
                     MatusResetButton {
@@ -89,7 +85,8 @@ MatusConnectedRect {
         Item {
             id: inputContainer
 
-            width: parent.width
+            x: Theming.spacingLg
+            width: parent.width - (Theming.spacingLg * 2)
             height: Theming.rowHeightTall
 
             Rectangle {
