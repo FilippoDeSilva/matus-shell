@@ -229,7 +229,7 @@ Singleton {
             controlType: "nav"
         },
         {
-            route: "dock/launcher",
+            route: "dock",
             section: "LAUNCHER LOOK",
             title: "Launcher mode",
             subtitle: "Merged with dock or centered Spotlight",
@@ -240,7 +240,7 @@ Singleton {
             options: ["merge", "spotlight"]
         },
         {
-            route: "dock/launcher",
+            route: "dock",
             section: "LAUNCHER LOOK",
             title: "Launcher style",
             subtitle: "Visual style of the app launcher",

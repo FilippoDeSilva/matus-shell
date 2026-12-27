@@ -333,13 +333,7 @@ Singleton {
             shape: MaterialShape.Shape.Cookie9Sided,
             hueType: "primary",
             variant: 1,
-            subpages: [
-                {
-                    slug: "dock/launcher",
-                    title: "Launcher",
-                    iconName: "apps"
-                }
-            ]
+            subpages: []
         },
         {
             slug: "lockscreen",
@@ -539,7 +533,6 @@ Singleton {
 
             // Dock & Launcher
             "dock": compDockHome,
-            "dock/launcher": compLauncherHome,
 
             // Lockscreen
             "lockscreen": compLockscreenHome,
@@ -1107,12 +1100,6 @@ Singleton {
         id: compDockHome
 
         DockHome {}
-    }
-
-    Component {
-        id: compLauncherHome
-
-        LauncherHome {}
     }
 
     // Lockscreen page components
