@@ -155,9 +155,11 @@ HubIllustratorCard {
         // Scrolling schematic
         Item {
             readonly property real colW: Math.max(Math.round(52 * Theming.paddingMultiplier), (width - viewport.gap) * Math.min(root._colWidth, 0.72))
+            readonly property real nextColW: Math.min(colW, Math.max(0, width - colW - viewport.gap))
             readonly property bool isVert: root._scrollDir === "down" || root._scrollDir === "up"
             readonly property bool isReverse: root._scrollDir === "left" || root._scrollDir === "up"
             readonly property real rowH: Math.max(Math.round(28 * Theming.paddingMultiplier), (height - viewport.gap) * Math.min(root._colWidth, 0.65))
+            readonly property real nextRowH: Math.min(rowH, Math.max(0, height - rowH - viewport.gap))
 
             anchors.fill: parent
             anchors.margins: viewport.pad
@@ -173,10 +175,10 @@ HubIllustratorCard {
             }
 
             PaneSlot {
-                x: parent.isVert ? 0 : (parent.isReverse ? (parent.width - parent.colW * 2 - viewport.gap) : (parent.colW + viewport.gap))
-                y: parent.isVert ? (parent.isReverse ? (parent.height - parent.rowH * 2 - viewport.gap) : (parent.rowH + viewport.gap)) : 0
-                width: parent.isVert ? parent.width : parent.colW
-                height: parent.isVert ? parent.rowH : parent.height
+                x: parent.isVert ? 0 : (parent.isReverse ? (parent.width - parent.colW - viewport.gap - parent.nextColW) : (parent.colW + viewport.gap))
+                y: parent.isVert ? (parent.isReverse ? (parent.height - parent.rowH - viewport.gap - parent.nextRowH) : (parent.rowH + viewport.gap)) : 0
+                width: parent.isVert ? parent.width : parent.nextColW
+                height: parent.isVert ? parent.nextRowH : parent.height
                 label: "+ New"
                 isNext: true
                 tone: root.effTone
