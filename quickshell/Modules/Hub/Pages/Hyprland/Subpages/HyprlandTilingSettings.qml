@@ -367,7 +367,7 @@ HubPageBase {
                 }, true)
             }
 
-            HyprlandDecimalSliderRow {
+            MatusStepperRow {
                 Layout.fillWidth: true
                 tone: root.tone
                 first: false
@@ -375,17 +375,16 @@ HubPageBase {
                 iconName: "straighten"
                 title: "Follow minimum visible"
                 subtitle: "Minimum visible ratio before the strip scrolls"
-                minValue: 0.0
-                maxValue: 1.0
+                from: 0.0
+                to: 1.0
                 stepSize: 0.05
-                decimals: 2
                 value: Number(root._scrolling.followMinVisible ?? 0.0)
-                isOverridden: MatusWindowsService.isOverridden("scrolling.followMinVisible")
-                onSliderValueChanged: v => MatusWindowsService.patch({
+                defaultValue: 0.0
+                onValueModified: v => MatusWindowsService.patch({
                         scrolling: {
                             followMinVisible: v
                         }
-                    }, false)
+                    }, true)
                 onResetClicked: MatusWindowsService.resetField("scrolling.followMinVisible")
             }
 
