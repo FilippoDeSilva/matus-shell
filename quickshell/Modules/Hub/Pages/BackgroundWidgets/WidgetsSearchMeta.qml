@@ -53,24 +53,39 @@ Singleton {
             title: "Border thickness",
             subtitle: "Outer widget frame width (inner cards stay 1 px)",
             keywords: "widget border thickness width stroke outer frame",
-            controlType: "slider",
+            controlType: "stepper",
             iconName: "line_weight",
             configKey: "backgroundWidgets.borderWidth",
             from: 1,
             to: 4,
             unit: " px",
-            defaultValue: 1
+            defaultValue: 2
         },
         {
             route: "widgets",
             section: "GLOBAL STYLES",
-            title: "Border color",
-            subtitle: "Auto matches each style preset, or pick an explicit theme role",
-            keywords: "widget border color role adaptive auto outline primary secondary tertiary surfaceOn",
+            title: "Border opacity",
+            subtitle: "Transparency of the widget border outline",
+            keywords: "widget border opacity alpha transparency outline",
+            controlType: "stepper",
+            iconName: "opacity",
+            configKey: "backgroundWidgets.borderOpacity",
+            from: 0,
+            to: 1,
+            step: 0.1,
+            unit: "%",
+            defaultValue: 0.3
+        },
+        {
+            route: "widgets",
+            section: "GLOBAL STYLES",
+            title: "Border colour",
+            subtitle: "Theme palette role used for widget outlines",
+            keywords: "widget border color colour role outline primary surfaceOn white",
             controlType: "option",
             iconName: "palette",
             configKey: "backgroundWidgets.borderColorRole",
-            options: ["adaptive", "outline", "primary", "secondary", "tertiary", "surfaceOn"]
+            options: ["outline", "primary", "surfaceOn", "white"]
         },
         {
             route: "widgets/cookie-clock",

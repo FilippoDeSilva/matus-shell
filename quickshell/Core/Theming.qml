@@ -111,6 +111,34 @@ Item {
     readonly property real shellSurfaceOpacity: oledMode ? 1.0 : MatusConfig.appearance.baseTransparency
     readonly property color shellSurface: withAlpha(surface, shellSurfaceOpacity)
 
+    readonly property var shellBorderColorRoles: [
+        {
+            "role": "outline",
+            "label": "Outline"
+        },
+        {
+            "role": "primary",
+            "label": "Primary"
+        },
+        {
+            "role": "surfaceOn",
+            "label": "On surface"
+        },
+        {
+            "role": "white",
+            "label": "White"
+        }
+    ]
+    readonly property bool shellBorderEnabled: MatusConfig.appearance.shellBorderEnabled
+    readonly property int shellBorderWidth: shellBorderEnabled ? MatusConfig.appearance.shellBorderWidth : 0
+    readonly property color shellBorderBaseColor: resolveShellBorderColor(MatusConfig.appearance.shellBorderColor)
+    readonly property real shellBorderOpacity: shellBorderEnabled ? MatusConfig.appearance.shellBorderOpacity : 0.0
+    readonly property color shellBorderColor: withAlpha(shellBorderBaseColor, shellBorderOpacity)
+    // Compensated opacity for surfaces inside group-opacity FBOs (e.g. shellBackground) so the
+    // final border alpha matches standalone surfaces like DesktopMenuCard.
+    readonly property real shellBorderLayerOpacity: shellBorderEnabled ? Math.min(1.0, shellBorderOpacity / Math.max(0.25, shellSurfaceOpacity)) : 0.0
+    readonly property color shellBorderLayerColor: withAlpha(shellBorderBaseColor, shellBorderLayerOpacity)
+
     readonly property string fontFamily: flexLoader.name
     readonly property string fontFamilyDisplay: titanOneLoader.name
     readonly property string fontFamilyMono: "Google Sans Code"
@@ -608,6 +636,19 @@ Item {
             return tertiaryContainerOn
 
         return surfaceOn
+    }
+
+    function resolveShellBorderColor(role: string): color {
+        if (role === "outline")
+            return outline
+
+        if (role === "surfaceOn")
+            return surfaceOn
+
+        if (role === "white")
+            return Qt.rgba(1, 1, 1, 1)
+
+        return primary
     }
 
     function withAlpha(baseColor, alpha) {

@@ -341,7 +341,124 @@ HubPageBase {
         }
     }
 
-    // Section 5: Animation
+    // Section 5: Surface Borders
+    HubSectionHeader {
+        first: false
+        text: "Surface Borders"
+    }
+
+    MatusToggleRow {
+        configKey: "appearance.shellBorderEnabled"
+        iconName: "border_outer"
+        title: "Shell surface borders"
+        subtitle: "Draw an outline around bars, drawers, popouts, and overlays"
+        checked: MatusConfig.appearance.shellBorderEnabled
+    }
+
+    MatusStepperRow {
+        id: borderWidthStepper
+
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shellBorderEnabled
+        title: "Border thickness"
+        subtitle: "Outline stroke width on shell surfaces"
+        iconName: "line_weight"
+        configKey: "appearance.shellBorderWidth"
+        defaultValue: 2
+        value: Math.max(1, Math.min(4, Math.round(MatusConfig.appearance.shellBorderWidth)))
+        from: 1
+        to: 4
+        stepSize: 1
+        suffix: " px"
+    }
+
+    MatusStepperRow {
+        id: borderOpacityStepper
+
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shellBorderEnabled
+        title: "Border opacity"
+        subtitle: "Transparency of the shell surface outline"
+        iconName: "opacity"
+        defaultValue: 30
+        value: Math.round(MatusConfig.appearance.shellBorderOpacity * 100)
+        from: 0
+        to: 100
+        stepSize: 10
+        suffix: "%"
+        onValueModified: function (newValue) {
+            MatusConfig.appearance.shellBorderOpacity = Math.round(newValue) / 100
+            MatusLogger.log("Set", "Shell border opacity: " + MatusConfig.appearance.shellBorderOpacity)
+        }
+        onResetClicked: {
+            MatusConfig.appearance.shellBorderOpacity = 0.3
+            MatusLogger.log("Set", "Shell border opacity reset to 0.3")
+        }
+    }
+
+    HubIllustratorCard {
+        id: borderColorCard
+
+        Layout.fillWidth: true
+        visible: MatusConfig.appearance.shellBorderEnabled
+        tone: root.tone
+        icon: "palette"
+        title: "Border colour"
+        subtitle: Theming.shellBorderColorRoles.find(role => role.role === MatusConfig.appearance.shellBorderColor)?.label ?? "Primary"
+
+        // Swatch option grid — every role tile previews its resolved border colour
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            columnSpacing: Math.round(10 * Theming.spacingMultiplier)
+            rowSpacing: Math.round(10 * Theming.spacingMultiplier)
+
+            Repeater {
+                model: Theming.shellBorderColorRoles
+
+                delegate: GridTile {
+                    id: borderSwatchTile
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
+                    tone: borderColorCard.effTone
+                    active: MatusConfig.appearance.shellBorderColor === modelData.role
+                    onClicked: {
+                        MatusConfig.appearance.shellBorderColor = modelData.role
+                        MatusLogger.log("Set", "Shell border colour: " + modelData.role)
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: Math.round(4 * Theming.spacingMultiplier)
+
+                        MatusColorSwatch {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            colors: [Theming.resolveShellBorderColor(borderSwatchTile.modelData.role)]
+                        }
+
+                        MatusText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: borderSwatchTile.modelData.label
+                            size: Theming.fontSizeSmallest
+                            weight: MatusText.Weight.Medium
+                            color: borderSwatchTile.active ? borderColorCard.effTone.accOn : borderColorCard.effTone.on
+
+                            Behavior on color {
+                                MatusColorAnim {
+                                    type: MatusAnim.FastEffects
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Section 6: Animation
     HubSectionHeader {
         first: false
         text: "Animation"

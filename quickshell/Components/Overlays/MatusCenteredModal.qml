@@ -168,6 +168,17 @@ Item {
                     }
                 }
 
+                // Crisp border painted outside the group-opacity FBO
+                Rectangle {
+                    z: 1
+                    anchors.fill: parent
+                    visible: Theming.shellBorderEnabled
+                    color: "transparent"
+                    radius: Theming.radiusLg
+                    border.width: Theming.shellBorderWidth
+                    border.color: Theming.shellBorderColor
+                }
+
                 Item {
                     id: contentSlot
 
