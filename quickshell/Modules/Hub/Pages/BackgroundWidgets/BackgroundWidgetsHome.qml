@@ -16,26 +16,6 @@ HubPageBase {
         id: previewCatalog
     }
 
-    // Global controls
-    HubSectionHeader {
-        text: "Global controls"
-    }
-
-    // Global controls column: enable toggle and remove-all as one connected group
-    ColumnLayout {
-        Layout.fillWidth: true
-        spacing: Math.round(2 * Theming.spacingMultiplier)
-
-        BWComponents.BackgroundWidgetsGeneral {
-            Layout.fillWidth: true
-        }
-
-        BWComponents.BackgroundWidgetRemoveAllRow {
-            Layout.fillWidth: true
-            onConfirmed: MatusWidgetRegistry.removeAll()
-        }
-    }
-
     // Global styles
     HubSectionHeader {
         text: "Global styles"
@@ -69,6 +49,26 @@ HubPageBase {
                 previewsLive: true
                 onActivated: root.hubState.openSubPage("widgets/category/" + categoryName)
             }
+        }
+    }
+
+    // Global controls
+    HubSectionHeader {
+        text: "Global controls"
+    }
+
+    // Global controls column: enable toggle and remove-all as one connected group
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Math.round(2 * Theming.spacingMultiplier)
+
+        BWComponents.BackgroundWidgetsGeneral {
+            Layout.fillWidth: true
+        }
+
+        BWComponents.BackgroundWidgetRemoveAllRow {
+            Layout.fillWidth: true
+            onConfirmed: MatusWidgetRegistry.removeAll()
         }
     }
 }

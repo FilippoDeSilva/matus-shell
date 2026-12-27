@@ -267,18 +267,24 @@ HubPageBase {
     }
 
     // Transparency Preset Chooser Grid
-    HubOptionGrid {
+    HubIllustratorCard {
+        id: transparencyCard
+
         Layout.fillWidth: true
-        Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
-        Layout.bottomMargin: Math.round(8 * Theming.spacingMultiplier)
         tone: root.tone
-        columns: 4
-        tileHeight: Math.round(104 * Theming.paddingMultiplier)
-        currentValue: root.currentTransparencyPreset
-        model: root.transparencyPresets
-        useShapeIcon: true
-        onSelected: function (value) {
-            root.applyTransparencyPreset(value)
+        showHeader: false
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: transparencyCard.effTone
+            columns: 4
+            tileHeight: Math.round(104 * Theming.paddingMultiplier)
+            currentValue: root.currentTransparencyPreset
+            model: root.transparencyPresets
+            useShapeIcon: true
+            onSelected: function (value) {
+                root.applyTransparencyPreset(value)
+            }
         }
     }
 

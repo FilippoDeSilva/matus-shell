@@ -351,6 +351,24 @@ Item {
                                 MatusText {
                                     Layout.fillWidth: true
                                     Layout.leftMargin: Math.round(4 * Theming.paddingMultiplier)
+                                    text: "Global styles"
+                                    size: Theming.fontSizeSmaller
+                                    weight: MatusText.Weight.Medium
+                                    color: Theming.surfaceVariantOn
+                                }
+
+                                BWComponents.BackgroundWidgetsGlobalStyles {
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: Math.round(2 * Theming.spacingMultiplier)
+
+                                MatusText {
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: Math.round(4 * Theming.paddingMultiplier)
                                     text: "Global controls"
                                     size: Theming.fontSizeSmaller
                                     weight: MatusText.Weight.Medium
@@ -367,24 +385,6 @@ Item {
 
                                     Layout.fillWidth: true
                                     onConfirmed: MatusEditMode.removeAllWidgets()
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: Math.round(2 * Theming.spacingMultiplier)
-
-                                MatusText {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: Math.round(4 * Theming.paddingMultiplier)
-                                    text: "Global styles"
-                                    size: Theming.fontSizeSmaller
-                                    weight: MatusText.Weight.Medium
-                                    color: Theming.surfaceVariantOn
-                                }
-
-                                BWComponents.BackgroundWidgetsGlobalStyles {
-                                    Layout.fillWidth: true
                                 }
                             }
                         }
