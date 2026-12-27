@@ -308,7 +308,7 @@ Rectangle {
                 Rectangle {
                     required property real modelData
 
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     width: Math.round(5 * Theming.paddingMultiplier)
                     height: Math.round((6 + 44 * root._normVol * modelData) * Theming.paddingMultiplier)
                     radius: width / 2

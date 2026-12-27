@@ -277,8 +277,18 @@ Rectangle {
                     saved: networkDelegate.saved
                     connected: networkDelegate.connected
                     savedSection: networkDelegate.savedSection
-                    first: networkDelegate.index === 0 || MatusNetworkService.wifiNetworks.get(networkDelegate.index - 1).savedSection !== networkDelegate.savedSection
-                    last: networkDelegate.index === networkList.count - 1 || MatusNetworkService.wifiNetworks.get(networkDelegate.index + 1).savedSection !== networkDelegate.savedSection
+                    first: {
+                        if (networkDelegate.index <= 0)
+                            return true
+                        const prev = MatusNetworkService.wifiNetworks.get(networkDelegate.index - 1)
+                        return !prev || prev.savedSection !== networkDelegate.savedSection
+                    }
+                    last: {
+                        if (networkDelegate.index >= networkList.count - 1)
+                            return true
+                        const next = MatusNetworkService.wifiNetworks.get(networkDelegate.index + 1)
+                        return !next || next.savedSection !== networkDelegate.savedSection
+                    }
                     isConnected: networkDelegate.connected
                     isConnectingNetwork: MatusNetworkService.isConnecting && networkDelegate.ssid === MatusNetworkService.connectingSSID
                     interactive: !networkDelegate.connected && !MatusNetworkService.isConnecting
