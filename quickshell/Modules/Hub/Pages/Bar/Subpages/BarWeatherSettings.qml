@@ -5,6 +5,8 @@ import qs.Components.Rows
 import qs.Modules.Hub.Components
 
 HubPageBase {
+    readonly property bool isVerticalBar: MatusConfig.bar.position === "left" || MatusConfig.bar.position === "right"
+
     title: "Weather"
     isSubPage: true
 
@@ -31,15 +33,15 @@ HubPageBase {
 
     MatusConnectedRow {
         interactive: false
-        iconName: "swap_horiz"
+        iconName: isVerticalBar ? "swap_vert" : "swap_horiz"
         title: "Icon position"
         active: true
-        subtitle: MatusConfig.bar.widgets.weather.iconSide === "right" ? "Icon at the bottom of the temperature" : "Icon at the top of the temperature"
+        subtitle: MatusConfig.bar.widgets.weather.iconSide === "right" ? (isVerticalBar ? "Icon at the bottom of the temperature" : "Icon on the right of the temperature") : (isVerticalBar ? "Icon at the top of the temperature" : "Icon on the left of the temperature")
 
         rightChildren: [
             MatusConnectedButton {
                 mode: MatusConnectedButton.Mode.TextOnly
-                model: ["Top", "Bottom"]
+                model: isVerticalBar ? ["Top", "Bottom"] : ["Left", "Right"]
                 currentIndex: MatusConfig.bar.widgets.weather.iconSide === "right" ? 1 : 0
                 onSelected: function (index) {
                     const side = index === 1 ? "right" : "left"

@@ -54,13 +54,14 @@ MouseArea {
         sourceComponent: root.orientation === BarGeometry.Orientation.Vertical ? (root.weatherStyle === "simple" ? colForm : colMaterialForm) : (root.weatherStyle === "simple" ? textForm : materialForm)
     }
 
-    // Vertical form: icon above temperature, suffix stripped
+    // Vertical simple form: icon above or below temperature, suffix stripped
     Component {
         id: colForm
 
         Item {
             id: colRoot
 
+            readonly property bool iconBottom: root.iconSide === "right"
             readonly property int vPad: Math.round(10 * Theming.paddingMultiplier)
 
             implicitWidth: Theming.barPillHeight
@@ -68,14 +69,16 @@ MouseArea {
             width: implicitWidth
             height: implicitHeight
 
-            ColumnLayout {
+            GridLayout {
                 id: colLayout
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.vPad
-                spacing: root.showIcon ? Theming.spacingSm : 0
+                columns: 1
+                rowSpacing: root.showIcon ? Theming.spacingSm : 0
 
                 MatusIcon {
+                    Layout.row: colRoot.iconBottom ? 1 : 0
                     Layout.alignment: Qt.AlignHCenter
                     visible: root.showIcon
                     text: MatusWeatherService.iconName
@@ -84,6 +87,7 @@ MouseArea {
                 }
 
                 MatusText {
+                    Layout.row: root.showIcon && colRoot.iconBottom ? 0 : (root.showIcon ? 1 : 0)
                     Layout.alignment: Qt.AlignHCenter
                     // Shift right so digits optically center against narrow degree glyph
                     Layout.leftMargin: Math.round(2 * Theming.paddingMultiplier)
