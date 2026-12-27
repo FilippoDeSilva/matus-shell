@@ -155,11 +155,11 @@ HubIllustratorCard {
         // Scrolling schematic
         Item {
             readonly property real colW: Math.max(Math.round(52 * Theming.paddingMultiplier), (width - viewport.gap) * Math.min(root._colWidth, 0.72))
-            readonly property real nextColW: Math.min(colW, Math.max(0, width - colW - viewport.gap))
+            readonly property real _nextColW: Math.min(colW, Math.max(0, width - colW - viewport.gap))
             readonly property bool isVert: root._scrollDir === "down" || root._scrollDir === "up"
             readonly property bool isReverse: root._scrollDir === "left" || root._scrollDir === "up"
             readonly property real rowH: Math.max(Math.round(28 * Theming.paddingMultiplier), (height - viewport.gap) * Math.min(root._colWidth, 0.65))
-            readonly property real nextRowH: Math.min(rowH, Math.max(0, height - rowH - viewport.gap))
+            readonly property real _nextRowH: Math.min(rowH, Math.max(0, height - rowH - viewport.gap))
 
             anchors.fill: parent
             anchors.margins: viewport.pad
@@ -175,10 +175,11 @@ HubIllustratorCard {
             }
 
             PaneSlot {
-                x: parent.isVert ? 0 : (parent.isReverse ? (parent.width - parent.colW - viewport.gap - parent.nextColW) : (parent.colW + viewport.gap))
-                y: parent.isVert ? (parent.isReverse ? (parent.height - parent.rowH - viewport.gap - parent.nextRowH) : (parent.rowH + viewport.gap)) : 0
-                width: parent.isVert ? parent.width : parent.nextColW
-                height: parent.isVert ? parent.nextRowH : parent.height
+                visible: parent.isVert ? parent._nextRowH > 0 : parent._nextColW > 0
+                x: parent.isVert ? 0 : (parent.isReverse ? (parent.width - parent.colW - viewport.gap - parent._nextColW) : (parent.colW + viewport.gap))
+                y: parent.isVert ? (parent.isReverse ? (parent.height - parent.rowH - viewport.gap - parent._nextRowH) : (parent.rowH + viewport.gap)) : 0
+                width: parent.isVert ? parent.width : parent._nextColW
+                height: parent.isVert ? parent._nextRowH : parent.height
                 label: "+ New"
                 isNext: true
                 tone: root.effTone
@@ -208,6 +209,7 @@ HubIllustratorCard {
 
         MatusText {
             anchors.centerIn: parent
+            visible: slot.width >= implicitWidth + Math.round(4 * Theming.paddingMultiplier) && slot.height >= implicitHeight + Math.round(2 * Theming.paddingMultiplier)
             text: slot.label
             color: slot.isNext ? slot.tone.accOn : slot.tone.on
             size: Math.round(11 * Theming.fontMultiplier)

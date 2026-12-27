@@ -380,11 +380,12 @@ HubPageBase {
                 stepSize: 0.05
                 value: Number(root._scrolling.followMinVisible ?? 0.0)
                 defaultValue: 0.0
+                isOverridden: MatusWindowsService.isOverridden("scrolling.followMinVisible")
                 onValueModified: v => MatusWindowsService.patch({
                         scrolling: {
                             followMinVisible: v
                         }
-                    }, true)
+                    }, false)
                 onResetClicked: MatusWindowsService.resetField("scrolling.followMinVisible")
             }
 

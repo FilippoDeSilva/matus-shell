@@ -164,9 +164,9 @@ func DefaultState() WindowsState {
 			NewStatus:   "slave",
 		},
 		Scrolling: ScrollingState{
-			ColumnWidth:           0.9,
+			ColumnWidth:           0.5,
 			FullscreenOnOneColumn: true,
-			FocusFitMethod:        0,
+			FocusFitMethod:        1,
 			FollowFocus:           true,
 			FollowMinVisible:      0.0,
 			ExplicitColumnWidths:  "0.35, 0.5, 0.65, 1.0",

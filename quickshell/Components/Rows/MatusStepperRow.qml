@@ -15,6 +15,11 @@ MatusConnectedRow {
     property string configKey: ""
     // Opt-in: enables the reset button (shown left of the stepper).
     property var defaultValue: undefined
+    // Opt-in: explicit override flag when reset state is tracked externally.
+    property var isOverridden: undefined
+
+    readonly property bool _hasReset: root.defaultValue !== undefined || root.isOverridden !== undefined
+    readonly property bool _isModified: root.isOverridden !== undefined ? Boolean(root.isOverridden) : (root.defaultValue !== undefined && root.value !== root.defaultValue)
 
     signal valueModified(real newValue)
     signal resetClicked
@@ -32,11 +37,11 @@ MatusConnectedRow {
         // Reset button
         MatusResetButton {
             tone: root.effTone
-            isModified: root.defaultValue !== undefined && root.value !== root.defaultValue
+            isModified: root._isModified
             onClicked: root._resetToDefault()
 
             // Keep visible while reset exists to avoid layout jump.
-            visible: root.defaultValue !== undefined
+            visible: root._hasReset
             opacity: isModified ? (hovered ? 1 : Theming.opacityHint) : 0
             enabled: isModified && root.enabled
         },
