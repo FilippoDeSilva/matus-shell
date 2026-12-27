@@ -23,16 +23,11 @@ MatusConnectedRect {
     property alias trailingChildren: trailingSlot.data
 
     readonly property bool _hubStyled: root.effTone !== null
-    readonly property color activeBgColor: {
-        if (!root.effTone)
-            return Theming.primaryContainer
-        const s = Qt.color(root.effTone.row)
-        const a = Qt.color(root.effTone.acc)
-        return Qt.rgba(0.84 * s.r + 0.16 * a.r, 0.84 * s.g + 0.16 * a.g, 0.84 * s.b + 0.16 * a.b, isNaN(s.a) ? 1.0 : s.a)
-    }
-    readonly property color activeFgColor: root.effTone ? root.effTone.on : Theming.primaryContainerOn
+    readonly property color activeBgColor: root.effTone ? root.effTone.acc : Theming.primaryContainer
+    readonly property color activeFgColor: root.effTone ? root.effTone.accOn : Theming.primaryContainerOn
     readonly property color inactiveFgColor: root.effTone ? root.effTone.on : Theming.surfaceOn
     readonly property color mutedFgColor: root.effTone ? root.effTone.onVariant : Theming.surfaceVariantOn
+    readonly property color subtitleFgColor: root.active ? (root._hubStyled ? Theming.withAlpha(root.activeFgColor, Theming.opacitySecondary) : root.activeFgColor) : root.mutedFgColor
     readonly property color accentColor: root.effTone ? root.effTone.acc : Theming.primary
     readonly property color accentOnColor: root.effTone ? root.effTone.accOn : Theming.primaryOn
 
@@ -75,7 +70,7 @@ MatusConnectedRect {
             MaterialShape {
                 anchors.fill: parent
                 shape: root.active ? MaterialShape.Shape.Cookie6Sided : MaterialShape.Shape.Circle
-                color: root.active ? root.accentColor : root.effTone.well
+                color: root.active ? root.accentOnColor : (root.effTone ? root.effTone.well : Theming.surfaceContainerHighest)
 
                 Behavior on color {
                     MatusColorAnim {
@@ -88,7 +83,7 @@ MatusConnectedRect {
                 anchors.centerIn: parent
                 text: root.iconText
                 fill: root.active ? 1.0 : 0.0
-                color: root.active ? root.accentOnColor : root.mutedFgColor
+                color: root.active ? root.accentColor : root.mutedFgColor
                 font.pixelSize: Math.round(19 * Theming.fontMultiplier)
 
                 Behavior on color {
@@ -130,7 +125,7 @@ MatusConnectedRect {
                 MatusText {
                     visible: root.subtitle !== ""
                     text: root.subtitle
-                    color: (root.busy || (root._hubStyled && root.active)) ? root.accentColor : (root.active ? root.activeFgColor : root.mutedFgColor)
+                    color: root.active ? root.subtitleFgColor : (root.busy ? root.accentColor : root.mutedFgColor)
                     size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
                     weight: (root._hubStyled && root.active) ? MatusText.Weight.Medium : MatusText.Weight.Regular
                 }
@@ -160,7 +155,7 @@ MatusConnectedRect {
                 MaterialShape {
                     anchors.fill: parent
                     shape: MaterialShape.Shape.Clover4Leaf
-                    color: root.accentColor
+                    color: root.accentOnColor
 
                     Behavior on color {
                         MatusColorAnim {
@@ -172,7 +167,7 @@ MatusConnectedRect {
                 MatusIcon {
                     anchors.centerIn: parent
                     text: "check"
-                    color: root.accentOnColor
+                    color: root.accentColor
                     font.pixelSize: Math.round(18 * Theming.fontMultiplier)
                     font.bold: true
 
@@ -203,7 +198,7 @@ MatusConnectedRect {
         bottomLeftRadius: root.bottomLeftRadius
         bottomRightRadius: root.bottomRightRadius
         visible: rowArea.containsMouse
-        color: Theming.withAlpha(root.active ? (root._hubStyled ? root.accentColor : root.activeFgColor) : root.accentColor, Theming.opacityHover)
+        color: Theming.withAlpha(root.active ? root.activeFgColor : root.accentColor, Theming.opacityHover)
 
         Behavior on color {
             MatusColorAnim {

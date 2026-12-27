@@ -58,24 +58,24 @@ DeviceListRow {
         MatusText {
             visible: root.saved
             text: "\u2022"
-            color: root.mutedFgColor
+            color: root.subtitleFgColor
             size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
         },
         MatusText {
             visible: root.saved
             text: "Saved"
-            color: root.accentColor
+            color: root.active ? root.activeFgColor : root.accentColor
             size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
             weight: root._hubStyled ? MatusText.Weight.Medium : MatusText.Weight.Regular
         },
         MatusText {
             text: "\u2022"
-            color: root.mutedFgColor
+            color: root.subtitleFgColor
             size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
         },
         MatusText {
             text: root.signal + "%"
-            color: root.mutedFgColor
+            color: root.subtitleFgColor
             size: root._hubStyled ? Theming.fontSizeSmallie : Theming.fontSizeSmall
         }
     ]
