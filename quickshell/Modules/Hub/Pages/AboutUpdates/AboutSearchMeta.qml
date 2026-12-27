@@ -7,7 +7,7 @@ import Quickshell
 Singleton {
     id: root
 
-    // Search metadata for the System, Plugins, About chapter — colocated with the pages it describes.
+    // Search metadata for the System & About chapters — colocated with the pages it describes.
     readonly property var entries: [
         {
             route: "devices/display",
@@ -53,15 +53,6 @@ Singleton {
             keywords: "audio volume sound mixer sink microphone speaker output input",
             controlType: "nav",
             iconName: "volume_up"
-        },
-        {
-            route: "plugins/manager",
-            section: "PLUGINS",
-            title: "Plugins",
-            subtitle: "Manage shell plugins and extensions",
-            keywords: "plugins extensions addons manage install",
-            controlType: "nav",
-            iconName: "extension"
         },
         {
             route: "about",

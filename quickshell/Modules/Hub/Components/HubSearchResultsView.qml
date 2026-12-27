@@ -13,6 +13,7 @@ import qs.Modules.Hub.Pages.AboutUpdates
 import qs.Modules.Hub.Pages.BackgroundWidgets
 import qs.Modules.Hub.Pages.Bar
 import qs.Modules.Hub.Pages.Dock
+import qs.Modules.Hub.Pages.Hyprland
 import qs.Modules.Hub.Pages.Lockscreen
 import qs.Modules.Hub.Pages.Services
 import qs.Modules.Hub.Pages.Style
@@ -25,7 +26,7 @@ Item {
 
     readonly property string _trimmedQuery: root.hubState.searchQuery.trim().toLowerCase()
     // Chapter-colocated search metadata (see Pages/*/SearchMeta.qml singletons)
-    readonly property var _allEntries: [...StyleSearchMeta.entries, ...WidgetsSearchMeta.entries, ...BarSearchMeta.entries, ...DockSearchMeta.entries, ...LockSearchMeta.entries, ...ServicesSearchMeta.entries, ...AboutSearchMeta.entries]
+    readonly property var _allEntries: [...StyleSearchMeta.entries, ...WidgetsSearchMeta.entries, ...BarSearchMeta.entries, ...DockSearchMeta.entries, ...LockSearchMeta.entries, ...ServicesSearchMeta.entries, ...HyprlandSearchMeta.entries, ...AboutSearchMeta.entries]
     readonly property var allResults: root.search(root.hubState.searchQuery)
     readonly property var _resultsByChapter: {
         const groups = {}

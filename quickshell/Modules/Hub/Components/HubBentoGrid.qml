@@ -809,17 +809,17 @@ Item {
                 }
             }
 
-            // Row 4: Strip Cards for Plugins + About & Updates
+            // Row 4: Strip Cards for Hyprland + About & Updates
             Row {
                 width: parent.width
                 height: root.row4Height
                 spacing: root.gridGap
 
-                // 08 Plugins (Strip Card)
+                // 08 Hyprland (Strip Card)
                 StripCard {
-                    id: cardPlugins
+                    id: cardHyprland
 
-                    chapterSlug: "plugins"
+                    chapterSlug: "hyprland"
                 }
 
                 // 09 About & Updates (Strip Card)

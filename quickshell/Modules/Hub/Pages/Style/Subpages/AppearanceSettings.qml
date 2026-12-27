@@ -547,10 +547,10 @@ HubPageBase {
         defaultValue: 100
     }
 
-    // Section 7: Scaling & Metrics
+    // Section 8: Font
     HubSectionHeader {
         first: false
-        text: "Scaling & Metrics"
+        text: "Font"
     }
 
     MatusStepperRow {
@@ -595,6 +595,12 @@ HubPageBase {
                 }
             }
         ]
+    }
+
+    // Section 9: Scaling
+    HubSectionHeader {
+        first: false
+        text: "Scaling"
     }
 
     MatusStepperRow {

@@ -10,12 +10,14 @@ import qs.Modules.Hub.Pages.AboutUpdates
 import qs.Modules.Hub.Pages.BackgroundWidgets
 import qs.Modules.Hub.Pages.Bar
 import qs.Modules.Hub.Pages.Dock
+import qs.Modules.Hub.Pages.Hyprland
 import qs.Modules.Hub.Pages.Lockscreen
 import qs.Modules.Hub.Pages.Services
 import qs.Modules.Hub.Pages.Style
 import qs.Modules.Hub.Pages.BackgroundWidgets.Subpages
 import qs.Modules.Hub.Pages.Bar.Subpages
 import qs.Modules.Hub.Pages.Devices.Subpages
+import qs.Modules.Hub.Pages.Hyprland.Subpages
 import qs.Modules.Hub.Pages.Services.Subpages
 import qs.Modules.Hub.Pages.Style.Subpages
 
@@ -54,11 +56,6 @@ Singleton {
                     slug: "style/appearance",
                     title: "Appearance",
                     iconName: "text_format"
-                },
-                {
-                    slug: "style/hyprland-appearance",
-                    title: "Hyprland",
-                    iconName: "window"
                 }
             ]
         },
@@ -428,19 +425,34 @@ Singleton {
             ]
         },
         {
-            slug: "plugins",
+            slug: "hyprland",
             number: "08",
-            name: "Plugins",
-            desc: "Shell extensions, custom modules, community plugins, and addon management.",
-            iconName: "extension",
+            name: "Hyprland",
+            desc: "Animations, tiling layouts, gaps, borders, blur, and window effects.",
+            iconName: "window",
             shape: MaterialShape.Shape.Cookie4Sided,
             hueType: "tertiary",
             variant: 1,
             subpages: [
                 {
-                    slug: "plugins/manager",
-                    title: "Plugins",
-                    iconName: "extension"
+                    slug: "hyprland/animations",
+                    title: "Animations & Motion",
+                    iconName: "animation"
+                },
+                {
+                    slug: "hyprland/tiling",
+                    title: "Tiling & Layouts",
+                    iconName: "grid_view"
+                },
+                {
+                    slug: "hyprland/gaps-borders",
+                    title: "Gaps & Borders",
+                    iconName: "rounded_corner"
+                },
+                {
+                    slug: "hyprland/effects",
+                    title: "Visual Effects",
+                    iconName: "blur_on"
                 }
             ]
         },
@@ -477,7 +489,6 @@ Singleton {
             "style/wallpaper": compWallpaperSettings,
             "style/theme": compThemeSettings,
             "style/appearance": compAppearanceSettings,
-            "style/hyprland-appearance": compHyprlandAppearanceSettings,
 
             // Background Widgets
             "widgets": compBackgroundWidgetsHome,
@@ -554,9 +565,12 @@ Singleton {
             "devices/display": compDevicesDisplay,
             "devices/input": compDevicesInput,
 
-            // Plugins
-            "plugins": compPluginsHome,
-            "plugins/manager": compPluginsManager,
+            // Hyprland
+            "hyprland": compHyprlandHome,
+            "hyprland/animations": compHyprlandAnimationsSettings,
+            "hyprland/tiling": compHyprlandTilingSettings,
+            "hyprland/gaps-borders": compHyprlandGapsBordersSettings,
+            "hyprland/effects": compHyprlandEffectsSettings,
 
             // About & Updates
             "about": compAboutHome
@@ -797,12 +811,6 @@ Singleton {
         id: compAppearanceSettings
 
         AppearanceSettings {}
-    }
-
-    Component {
-        id: compHyprlandAppearanceSettings
-
-        HyprlandAppearance {}
     }
 
     // Background Widgets page components
@@ -1189,21 +1197,35 @@ Singleton {
         InputSettings {}
     }
 
-    // Plugins page components
+    // Hyprland page components
     Component {
-        id: compPluginsHome
+        id: compHyprlandHome
 
-        WipPage {
-            title: "Plugins"
-        }
+        HyprlandHome {}
     }
 
     Component {
-        id: compPluginsManager
+        id: compHyprlandAnimationsSettings
 
-        WipPage {
-            title: "Plugin Manager"
-        }
+        HyprlandAnimationsSettings {}
+    }
+
+    Component {
+        id: compHyprlandTilingSettings
+
+        HyprlandTilingSettings {}
+    }
+
+    Component {
+        id: compHyprlandGapsBordersSettings
+
+        HyprlandGapsBordersSettings {}
+    }
+
+    Component {
+        id: compHyprlandEffectsSettings
+
+        HyprlandEffectsSettings {}
     }
 
     // About & Updates page components
