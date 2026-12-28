@@ -34,29 +34,14 @@ Item {
     Component {
         id: liquidBackdrop
 
-        MatusLiquidGlass {
+        BackgroundWidgetLiquidGlass {
             anchors.fill: parent
+            widgetRoot: root.widgetRoot
             radius: root.radius
             screenX: root.widgetRoot.visualCanvasX + root.canvasOffsetX * root.widgetRoot.effectiveScale
             screenY: root.widgetRoot.visualCanvasY + root.canvasOffsetY * root.widgetRoot.effectiveScale
             screenWidth: root.widgetRoot.screenWidth
             screenHeight: root.widgetRoot.screenHeight
-            blur: root.widgetRoot.liquidBlur
-            tintOpacity: root.widgetRoot.liquidTint
-            bevel: root.widgetRoot.liquidBevel
-            depth: root.widgetRoot.liquidDepth
-            strength: root.widgetRoot.liquidStrength
-            dispersion: root.widgetRoot.liquidDispersion
-            bulge: root.widgetRoot.liquidBulge
-            adapt: root.widgetRoot.liquidAdapt
-            rimStrength: root.widgetRoot.liquidRim
-            rimColor: root.widgetRoot.liquidRimColor
-            edgeLineStrength: root.widgetRoot.liquidEdgeLine
-            edgeLightStrength: root.widgetRoot.liquidEdgeLight
-            edgeLightColor: root.widgetRoot.liquidEdgeColor
-            edgeLipStrength: root.widgetRoot.liquidEdgeLip
-            edgeLipColor: root.widgetRoot.liquidEdgeLipColor
-            edgeWidth: root.widgetRoot.liquidEdgeWidth
         }
     }
 

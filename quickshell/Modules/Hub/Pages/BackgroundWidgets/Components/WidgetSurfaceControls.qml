@@ -4,10 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Services
-import qs.Components.Animations
 import qs.Components.Rows
-import qs.Components.Shapes
-import qs.Components.Visual
 import qs.Modules.Hub.Components
 
 // Adaptive per-widget border (Material/Wallpaper/Blur) or Liquid Glass rim controls
@@ -38,96 +35,6 @@ ColumnLayout {
     readonly property int _rimWidth: (root.configNode && root.configNode.liquidGlassRimWidth !== undefined) ? Math.max(1, Math.min(3, Math.round(root.configNode.liquidGlassRimWidth))) : 1
     readonly property real _rimStrength: (root.configNode && root.configNode.liquidGlassRimStrength !== undefined) ? root.configNode.liquidGlassRimStrength : 1.0
     readonly property string _rimColor: (root.configNode && root.configNode.liquidGlassRimColor !== undefined) ? root.configNode.liquidGlassRimColor : "white"
-
-    readonly property var _liquidGlassPresets: [
-        {
-            "label": "Liquid Glass",
-            "value": "liquid",
-            "desc": "Balanced lens",
-            "icon": "water_drop",
-            "restShape": MaterialShape.Shape.Circle,
-            "morphShape": MaterialShape.Shape.SoftBurst
-        },
-        {
-            "label": "Clear",
-            "value": "clear",
-            "desc": "Crisp refraction",
-            "icon": "lens_blur",
-            "restShape": MaterialShape.Shape.Cookie6Sided,
-            "morphShape": MaterialShape.Shape.Cookie9Sided
-        },
-        {
-            "label": "Soft",
-            "value": "soft",
-            "desc": "Dreamy diffusion",
-            "icon": "blur_on",
-            "restShape": MaterialShape.Shape.Cookie4Sided,
-            "morphShape": MaterialShape.Shape.Cookie12Sided
-        },
-        {
-            "label": "Frosted",
-            "value": "frosted",
-            "desc": "Matte glass",
-            "icon": "ac_unit",
-            "restShape": MaterialShape.Shape.Cookie9Sided,
-            "morphShape": MaterialShape.Shape.Sunny
-        },
-        {
-            "label": "Drop",
-            "value": "drop",
-            "desc": "Deep bevel",
-            "icon": "bubble_chart",
-            "restShape": MaterialShape.Shape.Cookie7Sided,
-            "morphShape": MaterialShape.Shape.SoftBurst
-        }
-    ]
-    readonly property var _liquidGlassRimStyles: [
-        {
-            "label": "Specular",
-            "value": "specular",
-            "desc": "Top-lit lip",
-            "fullDesc": "Top-lit reflection & glass lip",
-            "icon": "flare",
-            "restShape": MaterialShape.Shape.Circle,
-            "morphShape": MaterialShape.Shape.SoftBurst
-        },
-        {
-            "label": "Hairline",
-            "value": "hairline",
-            "desc": "Even outline",
-            "fullDesc": "Even subtle glass outline",
-            "icon": "border_outer",
-            "restShape": MaterialShape.Shape.Cookie6Sided,
-            "morphShape": MaterialShape.Shape.Cookie9Sided
-        },
-        {
-            "label": "Soft glow",
-            "value": "soft",
-            "desc": "Gentle catch",
-            "fullDesc": "Gentle top edge catch",
-            "icon": "light_mode",
-            "restShape": MaterialShape.Shape.Cookie4Sided,
-            "morphShape": MaterialShape.Shape.Cookie12Sided
-        },
-        {
-            "label": "Crisp lens",
-            "value": "prism",
-            "desc": "Crystal bevel",
-            "fullDesc": "Pronounced cut-crystal bevel",
-            "icon": "diamond",
-            "restShape": MaterialShape.Shape.Cookie7Sided,
-            "morphShape": MaterialShape.Shape.SoftBurst
-        },
-        {
-            "label": "Matte edge",
-            "value": "frosted",
-            "desc": "Diffused rim",
-            "fullDesc": "Diffused frosted rim",
-            "icon": "blur_on",
-            "restShape": MaterialShape.Shape.Cookie9Sided,
-            "morphShape": MaterialShape.Shape.Sunny
-        }
-    ]
 
     function _setNodeValue(key: string, nextValue: var, logName: string) {
         if (!root.configNode)
@@ -212,236 +119,52 @@ ColumnLayout {
     }
 
     // Border colour swatch grid
-    HubIllustratorCard {
-        id: borderColorCard
-
+    HubColorRoleGrid {
         Layout.fillWidth: true
         Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
         visible: !root._isLiquid && root._showBorders
         tone: root.tone
-        icon: "palette"
         title: "Border colour"
-        subtitle: root._borderColorRoles.find(role => role.role === root._borderColorRole)?.label ?? "Primary"
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 4
-            columnSpacing: Math.round(10 * Theming.spacingMultiplier)
-            rowSpacing: Math.round(10 * Theming.spacingMultiplier)
-
-            Repeater {
-                model: root._borderColorRoles
-
-                delegate: GridTile {
-                    id: borderSwatchTile
-
-                    required property var modelData
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
-                    tone: borderColorCard.effTone
-                    active: root._borderColorRole === modelData.role
-                    onClicked: {
-                        MatusSoundService.playUi("ui-click")
-                        root._setNodeValue("borderColorRole", modelData.role, "border colour")
-                    }
-
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: Math.round(4 * Theming.spacingMultiplier)
-
-                        MatusColorSwatch {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            colors: [Theming.resolveShellBorderColor(borderSwatchTile.modelData.role)]
-                        }
-
-                        MatusText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: borderSwatchTile.modelData.label
-                            size: Theming.fontSizeSmallest
-                            weight: MatusText.Weight.Medium
-                            color: borderSwatchTile.active ? borderColorCard.effTone.accOn : borderColorCard.effTone.on
-
-                            Behavior on color {
-                                MatusColorAnim {
-                                    type: MatusAnim.FastEffects
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        roles: root._borderColorRoles
+        activeRole: root._borderColorRole
+        resolveColor: role => Theming.resolveShellBorderColor(role)
+        onRoleSelected: function (role) {
+            MatusSoundService.playUi("ui-click")
+            root._setNodeValue("borderColorRole", role, "border colour")
         }
     }
 
-    // Liquid Glass preset selector
-    HubIllustratorCard {
-        id: liquidPresetCard
-
+    // Liquid Glass preset and specular rim controls
+    HubLiquidGlassControls {
         Layout.fillWidth: true
-        Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
         visible: root._isLiquid
         tone: root.tone
-        icon: "water_drop"
-        title: "Glass preset"
-        subtitle: "Tune refraction depth, blur, and bevel sheen"
-
-        HubOptionGrid {
-            Layout.fillWidth: true
-            tone: liquidPresetCard.effTone
-            columns: root._compactGrid ? 3 : 5
-            tileHeight: Math.round(92 * Theming.paddingMultiplier)
-            currentValue: root._liquidPreset
-            model: root._liquidGlassPresets
-            useShapeIcon: true
-            onSelected: function (value) {
-                root._setNodeValue("liquidGlassPreset", value, "glass preset")
-            }
-        }
-    }
-
-    // Specular rim toggle
-    MatusToggleRow {
-        Layout.fillWidth: true
-        visible: root._isLiquid
-        last: root.last && !root._rimEnabled
-        tone: root.tone
-        iconName: "flare"
-        title: "Specular rim"
-        subtitle: "Specular highlight, hairline edge, and bottom lip"
-        active: root._rimEnabled
-        checked: root._rimEnabled
-        onToggled: root._setNodeValue("liquidGlassRimEnabled", !root._rimEnabled, "specular rim")
-    }
-
-    // Liquid Glass rim style selector
-    HubIllustratorCard {
-        id: rimStyleCard
-
-        Layout.fillWidth: true
-        Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
-        visible: root._isLiquid && root._rimEnabled
-        tone: root.tone
-        icon: "auto_awesome"
-        title: "Rim style"
-        subtitle: root._liquidGlassRimStyles.find(style => style.value === root._rimStyle)?.fullDesc ?? "Top-lit reflection & glass lip"
-
-        HubOptionGrid {
-            Layout.fillWidth: true
-            tone: rimStyleCard.effTone
-            columns: root._compactGrid ? 3 : 5
-            tileHeight: Math.round(92 * Theming.paddingMultiplier)
-            currentValue: root._rimStyle
-            model: root._liquidGlassRimStyles
-            useShapeIcon: true
-            onSelected: function (value) {
-                root._setNodeValue("liquidGlassRimStyle", value, "rim style")
-            }
-        }
-    }
-
-    // Liquid Glass rim width stepper
-    MatusStepperRow {
-        Layout.fillWidth: true
-        visible: root._isLiquid && root._rimEnabled
-        tone: root.tone
-        iconName: "line_weight"
-        title: "Rim width"
-        subtitle: "Specular edge width on this widget (1–3 px)"
-        from: 1
-        to: 3
-        stepSize: 1
-        suffix: " px"
-        defaultValue: 1
-        value: root._rimWidth
-        onValueModified: function (newValue) {
-            root._setNodeValue("liquidGlassRimWidth", Math.max(1, Math.min(3, Math.round(newValue))), "rim width")
-        }
-        onResetClicked: root._setNodeValue("liquidGlassRimWidth", 1, "rim width")
-    }
-
-    // Liquid Glass rim strength slider
-    MatusSliderRow {
-        Layout.fillWidth: true
-        visible: root._isLiquid && root._rimEnabled
-        connected: true
+        compactGrid: root._compactGrid
         last: root.last
-        tone: root.tone
-        iconName: "brightness_6"
-        title: "Rim strength"
-        subtitle: "Strength of the specular rim, hairline, and bottom lip"
-        mode: MatusSliderRow.Mode.Title
-        minValue: 0
-        maxValue: 200
-        unit: "%"
-        defaultValue: 100
-        value: Math.round(root._rimStrength * 100)
-        onSliderValueChanged: function (newValue) {
-            root._setNodeValue("liquidGlassRimStrength", Math.round(newValue) / 100, "rim strength")
+        preset: root._liquidPreset
+        rimEnabled: root._rimEnabled
+        rimStyle: root._rimStyle
+        rimWidth: root._rimWidth
+        rimStrength: root._rimStrength
+        rimColor: root._rimColor
+        onPresetSelected: function (value) {
+            root._setNodeValue("liquidGlassPreset", value, "glass preset")
         }
-        onResetClicked: root._setNodeValue("liquidGlassRimStrength", 1.0, "rim strength")
-    }
-
-    // Liquid Glass rim colour swatch grid
-    HubIllustratorCard {
-        id: rimColorCard
-
-        Layout.fillWidth: true
-        Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
-        visible: root._isLiquid && root._rimEnabled
-        tone: root.tone
-        icon: "palette"
-        title: "Rim colour"
-        subtitle: Theming.liquidGlassRimColorRoles.find(role => role.role === root._rimColor)?.label ?? "White"
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 4
-            columnSpacing: Math.round(10 * Theming.spacingMultiplier)
-            rowSpacing: Math.round(10 * Theming.spacingMultiplier)
-
-            Repeater {
-                model: Theming.liquidGlassRimColorRoles
-
-                delegate: GridTile {
-                    id: rimSwatchTile
-
-                    required property var modelData
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
-                    tone: rimColorCard.effTone
-                    active: root._rimColor === modelData.role
-                    onClicked: {
-                        MatusSoundService.playUi("ui-click")
-                        root._setNodeValue("liquidGlassRimColor", modelData.role, "rim colour")
-                    }
-
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: Math.round(4 * Theming.spacingMultiplier)
-
-                        MatusColorSwatch {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            colors: [Theming.resolveLiquidGlassRimColor(rimSwatchTile.modelData.role)]
-                        }
-
-                        MatusText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: rimSwatchTile.modelData.label
-                            size: Theming.fontSizeSmallest
-                            weight: MatusText.Weight.Medium
-                            color: rimSwatchTile.active ? rimColorCard.effTone.accOn : rimColorCard.effTone.on
-
-                            Behavior on color {
-                                MatusColorAnim {
-                                    type: MatusAnim.FastEffects
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        onRimEnabledToggled: function (enabled) {
+            root._setNodeValue("liquidGlassRimEnabled", enabled, "specular rim")
+        }
+        onRimStyleSelected: function (value) {
+            root._setNodeValue("liquidGlassRimStyle", value, "rim style")
+        }
+        onRimWidthModified: function (width) {
+            root._setNodeValue("liquidGlassRimWidth", width, "rim width")
+        }
+        onRimStrengthModified: function (strength) {
+            root._setNodeValue("liquidGlassRimStrength", strength, "rim strength")
+        }
+        onRimColorSelected: function (role) {
+            MatusSoundService.playUi("ui-click")
+            root._setNodeValue("liquidGlassRimColor", role, "rim colour")
         }
     }
 }

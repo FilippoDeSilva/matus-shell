@@ -513,27 +513,13 @@ BackgroundWidgetRoot {
             anchors.fill: parent
 
             sourceComponent: Component {
-                MatusLiquidGlass {
+                BackgroundWidgetLiquidGlass {
                     readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale)
 
                     anchors.fill: parent
+                    widgetRoot: root
+                    rimEnabled: true
                     radius: card.cornerRadius
-                    blur: root.liquidBlur
-                    tintOpacity: root.liquidTint
-                    bevel: root.liquidBevel
-                    depth: root.liquidDepth
-                    strength: root.liquidStrength
-                    dispersion: root.liquidDispersion
-                    bulge: root.liquidBulge
-                    adapt: root.liquidAdapt
-                    rimStrength: root.liquidRim
-                    rimColor: root.liquidRimColor
-                    edgeLineStrength: root.liquidEdgeLine
-                    edgeLightStrength: root.liquidEdgeLight
-                    edgeLightColor: root.liquidEdgeColor
-                    edgeLipStrength: root.liquidEdgeLip
-                    edgeLipColor: root.liquidEdgeLipColor
-                    edgeWidth: root.liquidEdgeWidth
                     screenX: (root.visualCanvasX + card.x * _scaleFactor) / _scaleFactor
                     screenY: (root.visualCanvasY + card.y * _scaleFactor) / _scaleFactor
                     screenWidth: root.screenWidth / _scaleFactor

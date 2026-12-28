@@ -14,18 +14,11 @@ import qs.Modules.Background.BackgroundWidgets.Components
 Item {
     id: root
 
+    required property BackgroundWidgetRoot widgetRoot
     property real shapeSize: 112
     property real renderScale: 1.0
     property real effectiveScale: 1.0
     property string style: "material"
-    property real liquidBlur: Theming.liquidBlur
-    property real liquidTint: Theming.liquidTint
-    property real liquidBevel: Theming.liquidBevel
-    property real liquidDepth: Theming.liquidDepth
-    property real liquidStrength: Theming.liquidStrength
-    property real liquidDispersion: Theming.liquidDispersion
-    property real liquidBulge: Theming.liquidBulge
-    property real liquidAdapt: Theming.liquidAdapt
     property real canvasX: 0
     property real canvasY: 0
     property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
@@ -343,20 +336,13 @@ Item {
     Component {
         id: liquidContent
 
-        MatusLiquidGlass {
+        BackgroundWidgetLiquidGlass {
             readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale / root._effectiveScale)
 
             anchors.fill: parent
+            widgetRoot: root.widgetRoot
+            rimEnabled: false
             radius: 0
-            blur: root.liquidBlur
-            tintOpacity: root.liquidTint
-            bevel: root.liquidBevel
-            depth: root.liquidDepth
-            strength: root.liquidStrength
-            dispersion: root.liquidDispersion
-            bulge: root.liquidBulge
-            adapt: root.liquidAdapt
-            rimStrength: 0
             screenX: root.canvasX / _scaleFactor
             screenY: root.canvasY / _scaleFactor
             screenWidth: root.screenWidth / _scaleFactor

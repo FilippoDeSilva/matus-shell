@@ -121,15 +121,8 @@ BackgroundWidgetRoot {
     component GaugeShape: ExpressiveResourceShape {
         property real phaseOffset: 0
 
+        widgetRoot: root
         style: root.style
-        liquidBlur: root.liquidBlur
-        liquidTint: root.liquidTint
-        liquidBevel: root.liquidBevel
-        liquidDepth: root.liquidDepth
-        liquidStrength: root.liquidStrength
-        liquidDispersion: root.liquidDispersion
-        liquidBulge: root.liquidBulge
-        liquidAdapt: root.liquidAdapt
         renderScale: root.renderScale
         effectiveScale: root.effectiveScale
         canvasX: root.visualCanvasX + x * root.effectiveScale

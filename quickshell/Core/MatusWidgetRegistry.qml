@@ -696,6 +696,11 @@ Singleton {
         MatusLogger.log("Set", "Custom image added (" + shape + ")")
     }
 
+    function styledWidgetNodes(): var {
+        const bw = MatusConfig.backgroundWidgets
+        return [bw.clock.cookie, bw.clock.shape, bw.clock.oval, bw.clock.stackedCard, bw.clock.world, bw.weather.card, bw.weather.pill, bw.weather.sun, bw.weather.widget, bw.calendar, bw.todo, bw.notes, bw.timers, bw.resources, bw.expressiveResources, bw.usercard, bw.media]
+    }
+
     function normalizeWidgetStyle(style) {
         var s = style || "material"
         return s === "glass" ? "wallpaper" : s

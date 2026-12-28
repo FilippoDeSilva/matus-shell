@@ -1091,9 +1091,8 @@ Item {
                 property bool showShadows: false
 
                 property JsonObject clock: JsonObject {
-                    property JsonObject cookie: JsonObject {
+                    property StyledWidgetConfig cookie: StyledWidgetConfig {
                         property bool enabled: true
-                        property string style: "material"
                         property real x: 840
                         property real y: 408
                         property real scale: 1.0
@@ -1105,16 +1104,6 @@ Item {
                         property string dateStyle: "bubble"
                         property bool timeIndicators: true
                         property bool constantlyRotate: false
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
                     }
 
                     property JsonObject pixel: JsonObject {
@@ -1161,91 +1150,47 @@ Item {
                         property string textColor: "inverseSurface"
                     }
 
-                    property JsonObject shape: JsonObject {
+                    property StyledWidgetConfig shape: StyledWidgetConfig {
                         property bool enabled: false
                         property real x: -1
                         property real y: -1
                         property real scale: 1.0
-                        property string style: "material"
                         property string shape: "Cookie9Sided"
                         property bool showDate: true
                         property bool showSeconds: false
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
                     }
 
-                    property JsonObject oval: JsonObject {
+                    property StyledWidgetConfig oval: StyledWidgetConfig {
                         property bool enabled: false
                         property real x: -1
                         property real y: -1
                         property real scale: 1.0
-                        property string style: "material"
                         property bool showDate: true
                         property bool showSeconds: false
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
                     }
 
-                    property JsonObject stackedCard: JsonObject {
+                    property StyledWidgetConfig stackedCard: StyledWidgetConfig {
                         property bool enabled: false
                         property real x: -1
                         property real y: -1
                         property real scale: 1.0
-                        property string style: "material"
                         property bool showDate: true
                         property bool showSeconds: false
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
                     }
 
-                    property JsonObject world: JsonObject {
+                    property StyledWidgetConfig world: StyledWidgetConfig {
                         property bool enabled: false
                         property real x: -1
                         property real y: -1
                         property real scale: 1.0
-                        property string style: "material"
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
                     }
                 }
 
@@ -1268,20 +1213,9 @@ Item {
                 }
 
                 property JsonObject weather: JsonObject {
-                    property JsonObject card: JsonObject {
-                        property string style: "material"
+                    property StyledWidgetConfig card: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
 
                         property JsonObject v1x1: JsonObject {
                             property bool enabled: false
@@ -1312,40 +1246,18 @@ Item {
                         }
                     }
 
-                    property JsonObject pill: JsonObject {
+                    property StyledWidgetConfig pill: StyledWidgetConfig {
                         property bool enabled: true
                         property real x: 1584
                         property real y: 360
                         property real scale: 1.0
-                        property string style: "material"
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
                     }
 
-                    property JsonObject sun: JsonObject {
-                        property string style: "material"
+                    property StyledWidgetConfig sun: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
 
                         property JsonObject compact: JsonObject {
                             property bool enabled: false
@@ -1369,20 +1281,9 @@ Item {
                         }
                     }
 
-                    property JsonObject widget: JsonObject {
-                        property string style: "material"
+                    property StyledWidgetConfig widget: StyledWidgetConfig {
                         property string backgroundColor: "primaryContainer"
                         property string accentColor: "primary"
-                        property bool showBorders: false
-                        property int borderWidth: 2
-                        property real borderOpacity: 0.3
-                        property string borderColorRole: "primary"
-                        property string liquidGlassPreset: "liquid"
-                        property bool liquidGlassRimEnabled: true
-                        property string liquidGlassRimStyle: "specular"
-                        property int liquidGlassRimWidth: 1
-                        property real liquidGlassRimStrength: 1.0
-                        property string liquidGlassRimColor: "white"
 
                         property JsonObject compact: JsonObject {
                             property bool enabled: false
@@ -1433,19 +1334,7 @@ Item {
                     property string color: ""
                 }
 
-                property JsonObject calendar: JsonObject {
-                    property string style: "material"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
-
+                property StyledWidgetConfig calendar: StyledWidgetConfig {
                     property JsonObject v1x1: JsonObject {
                         property bool enabled: false
                         property real x: -1
@@ -1475,19 +1364,7 @@ Item {
                     }
                 }
 
-                property JsonObject todo: JsonObject {
-                    property string style: "material"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
-
+                property StyledWidgetConfig todo: StyledWidgetConfig {
                     property JsonObject v1x1: JsonObject {
                         property bool enabled: false
                         property real x: -1
@@ -1517,19 +1394,7 @@ Item {
                     }
                 }
 
-                property JsonObject notes: JsonObject {
-                    property string style: "material"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
-
+                property StyledWidgetConfig notes: StyledWidgetConfig {
                     property JsonObject v1x1: JsonObject {
                         property bool enabled: false
                         property real x: -1
@@ -1552,26 +1417,15 @@ Item {
                     }
                 }
 
-                property JsonObject timers: JsonObject {
+                property StyledWidgetConfig timers: StyledWidgetConfig {
                     property bool enabled: false
                     property real x: -1
                     property real y: -1
                     property real scale: 1.0
                     property bool vertical: false
-                    property string style: "material"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
                 }
 
-                property JsonObject resources: JsonObject {
+                property StyledWidgetConfig resources: StyledWidgetConfig {
                     property bool enabled: false
                     property real x: -1
                     property real y: -1
@@ -1579,17 +1433,6 @@ Item {
                     property bool vertical: false
                     property bool freePositioning: false
                     property string fillMode: "wave"
-                    property string style: "material"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
                     property bool showCpu: true
                     property bool showRam: true
                     property bool showGpu: true
@@ -1607,7 +1450,7 @@ Item {
                     property real batteryY: -1
                 }
 
-                property JsonObject expressiveResources: JsonObject {
+                property StyledWidgetConfig expressiveResources: StyledWidgetConfig {
                     property bool enabled: false
                     property real x: -1
                     property real y: -1
@@ -1615,17 +1458,6 @@ Item {
                     property bool vertical: false
                     property bool freePositioning: false
                     property string fillMode: "wave"
-                    property string style: "material"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
                     property bool showCpu: true
                     property bool showRam: true
                     property bool showGpu: true
@@ -1643,19 +1475,7 @@ Item {
                     property real batteryY: -1
                 }
 
-                property JsonObject usercard: JsonObject {
-                    property string style: "material"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
-
+                property StyledWidgetConfig usercard: StyledWidgetConfig {
                     property JsonObject v1x2: JsonObject {
                         property bool enabled: false
                         property real x: -1
@@ -1678,19 +1498,8 @@ Item {
                     }
                 }
 
-                property JsonObject media: JsonObject {
-                    property string style: "material"
+                property StyledWidgetConfig media: StyledWidgetConfig {
                     property string backgroundMode: "art"
-                    property bool showBorders: false
-                    property int borderWidth: 2
-                    property real borderOpacity: 0.3
-                    property string borderColorRole: "primary"
-                    property string liquidGlassPreset: "liquid"
-                    property bool liquidGlassRimEnabled: true
-                    property string liquidGlassRimStyle: "specular"
-                    property int liquidGlassRimWidth: 1
-                    property real liquidGlassRimStrength: 1.0
-                    property string liquidGlassRimColor: "white"
 
                     property JsonObject v1x1: JsonObject {
                         property bool enabled: false

@@ -100,20 +100,13 @@ BackgroundWidgetRoot {
             MaskedPillSurface {
                 mask: pillShapeMask
 
-                MatusLiquidGlass {
+                BackgroundWidgetLiquidGlass {
                     readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale)
 
                     anchors.fill: parent
+                    widgetRoot: root
+                    rimEnabled: false
                     radius: 0
-                    blur: root.liquidBlur
-                    tintOpacity: root.liquidTint
-                    bevel: root.liquidBevel
-                    depth: root.liquidDepth
-                    strength: root.liquidStrength
-                    dispersion: root.liquidDispersion
-                    bulge: root.liquidBulge
-                    adapt: root.liquidAdapt
-                    rimStrength: 0
                     screenX: root.visualCanvasX / _scaleFactor
                     screenY: root.visualCanvasY / _scaleFactor
                     screenWidth: root.screenWidth / _scaleFactor

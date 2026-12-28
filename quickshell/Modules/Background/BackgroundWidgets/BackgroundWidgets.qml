@@ -43,38 +43,28 @@ Variants {
         readonly property var _liquidBlurMaxes: {
             if (!canvasWindow._shouldLoadWidgets)
                 return []
-            const bw = MatusConfig.backgroundWidgets
             const isLiquid = style => MatusWidgetRegistry.normalizeWidgetStyle(style) === "liquid"
-            const anyEnabled = group => group.v1x1?.enabled || group.v1x2?.enabled || group.v1x3?.enabled || group.v2x2?.enabled || group.v2x3?.enabled || group.compact?.enabled || group.times?.enabled || group.arc?.enabled || group.current?.enabled || group.details?.enabled || group.forecast?.enabled || group.hourly?.enabled || group.shape?.enabled || group.capsule?.enabled || group.card?.enabled
-            const resEnabled = group => group.enabled && (!group.freePositioning || group.showCpu || group.showRam || group.showGpu || group.showDisk || group.showBattery)
+            const anyVariantEnabled = group => group.v1x1?.enabled || group.v1x2?.enabled || group.v1x3?.enabled || group.v2x2?.enabled || group.v2x3?.enabled || group.compact?.enabled || group.times?.enabled || group.arc?.enabled || group.current?.enabled || group.details?.enabled || group.forecast?.enabled || group.hourly?.enabled || group.shape?.enabled || group.capsule?.enabled || group.card?.enabled
+            const isNodeActive = group => {
+                if (group.enabled === undefined)
+                    return Boolean(anyVariantEnabled(group))
+                if (group.freePositioning !== undefined)
+                    return group.enabled && (!group.freePositioning || group.showCpu || group.showRam || group.showGpu || group.showDisk || group.showBattery)
+                return group.enabled
+            }
             const seen = {}
             const result = []
-            const add = (active, group) => {
-                if (!active || !isLiquid(group.style))
-                    return
+            const nodes = MatusWidgetRegistry.styledWidgetNodes()
+            for (let i = 0; i < nodes.length; i++) {
+                const group = nodes[i]
+                if (!isNodeActive(group) || !isLiquid(group.style))
+                    continue
                 const blurMax = Theming.resolveLiquidRecipe(group.liquidGlassPreset || "liquid").blur
                 if (!seen[blurMax]) {
                     seen[blurMax] = true
                     result.push(blurMax)
                 }
             }
-            add(bw.clock.cookie.enabled, bw.clock.cookie)
-            add(bw.clock.shape.enabled, bw.clock.shape)
-            add(bw.clock.oval.enabled, bw.clock.oval)
-            add(bw.clock.stackedCard.enabled, bw.clock.stackedCard)
-            add(bw.clock.world.enabled, bw.clock.world)
-            add(anyEnabled(bw.weather.card), bw.weather.card)
-            add(bw.weather.pill.enabled, bw.weather.pill)
-            add(anyEnabled(bw.weather.sun), bw.weather.sun)
-            add(anyEnabled(bw.weather.widget), bw.weather.widget)
-            add(anyEnabled(bw.calendar), bw.calendar)
-            add(anyEnabled(bw.todo), bw.todo)
-            add(anyEnabled(bw.notes), bw.notes)
-            add(bw.timers.enabled, bw.timers)
-            add(resEnabled(bw.resources), bw.resources)
-            add(resEnabled(bw.expressiveResources), bw.expressiveResources)
-            add(anyEnabled(bw.usercard), bw.usercard)
-            add(anyEnabled(bw.media), bw.media)
             result.sort((a, b) => a - b)
             return result
         }

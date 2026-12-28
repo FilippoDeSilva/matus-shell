@@ -474,23 +474,16 @@ BackgroundWidgetRoot {
                 }
 
                 // Counter-rotated so wallpaper refraction stays aligned with the desktop
-                MatusLiquidGlass {
+                BackgroundWidgetLiquidGlass {
                     readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale / root.renderScale)
 
                     anchors.centerIn: parent
                     width: Math.ceil(parent.width * 1.5)
                     height: Math.ceil(parent.height * 1.5)
                     rotation: -cookieContainer.ambientRotation
+                    widgetRoot: root
+                    rimEnabled: false
                     radius: 0
-                    blur: root.liquidBlur
-                    tintOpacity: root.liquidTint
-                    bevel: root.liquidBevel
-                    depth: root.liquidDepth
-                    strength: root.liquidStrength
-                    dispersion: root.liquidDispersion
-                    bulge: root.liquidBulge
-                    adapt: root.liquidAdapt
-                    rimStrength: 0
                     screenX: (root.visualCanvasX - (width - parent.width) / 2 * _scaleFactor) / _scaleFactor
                     screenY: (root.visualCanvasY - (height - parent.height) / 2 * _scaleFactor) / _scaleFactor
                     screenWidth: root.screenWidth / _scaleFactor
