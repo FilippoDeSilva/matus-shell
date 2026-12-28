@@ -299,6 +299,10 @@ make run          # builds and runs the shell
 matus run --dev   # alternative: run detatched from local build
 ```
 
+## Community
+
+Need help? Found a bug? Or just want to chat xD, Join our discord server [Matus](https://discord.gg/cqfYA2FuGh)
+
 ## License
 
 Licensed under the [GNU General Public License v3.0](LICENSE).
