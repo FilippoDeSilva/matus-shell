@@ -34,8 +34,6 @@ Item {
     property string displayedDialog: ""
     readonly property bool isOpen: activeDialog !== ""
     property real openProgress: 0.0
-    property real _cardSceneX: 0
-    property real _cardSceneY: 0
 
     readonly property string dialogTitle: {
         switch (displayedDialog) {
@@ -54,35 +52,18 @@ Item {
 
     signal closeRequested
 
-    function _syncCardScenePos() {
-        const content = root.QsWindow?.contentItem
-        if (!content || !dialogCard || !root.visible)
-            return
-        const p = dialogCard.mapToItem(content, 0, 0)
-        if (Math.abs(p.x - root._cardSceneX) > 0.5)
-            root._cardSceneX = p.x
-        if (Math.abs(p.y - root._cardSceneY) > 0.5)
-            root._cardSceneY = p.y
-    }
-
     onActiveDialogChanged: {
         if (activeDialog !== "") {
             displayedDialog = activeDialog
             openProgress = 1.0
             root.forceActiveFocus()
-            Qt.callLater(root._syncCardScenePos)
+            Qt.callLater(dialogCard.syncScenePos)
         } else {
             openProgress = 0.0
         }
     }
 
-    onVisibleChanged: {
-        if (visible)
-            Qt.callLater(root._syncCardScenePos)
-    }
-    onOpenProgressChanged: root._syncCardScenePos()
-
-    Component.onCompleted: Qt.callLater(root._syncCardScenePos)
+    onOpenProgressChanged: dialogCard.syncScenePos()
 
     anchors.fill: parent
     visible: openProgress > 0.001
@@ -122,38 +103,24 @@ Item {
     }
 
     // Centered dialog card overlay
-    Rectangle {
+    MatusLiquidGlassContainer {
         id: dialogCard
 
         anchors.centerIn: parent
         width: root.cardWidth
         height: root.cardHeight
         radius: Theming.radiusLg
-        color: Theming.liquidGlassActive ? "transparent" : Theming.surfaceContainerLow
-        border.width: Theming.liquidGlassActive ? 0 : 1
-        border.color: Theming.withAlpha(Theming.outlineVariant, 0.3)
+        preset: "soft"
+        tint: Theming.surfaceContainerLow
+        materialBorderWidth: 1
+        materialBorderColor: Theming.withAlpha(Theming.outlineVariant, 0.3)
         clip: true
 
         opacity: Math.min(1.0, root.openProgress)
         scale: 0.92 + 0.08 * root.openProgress
 
-        onXChanged: root._syncCardScenePos()
-        onYChanged: root._syncCardScenePos()
-        onWidthChanged: root._syncCardScenePos()
-        onHeightChanged: root._syncCardScenePos()
-
         transform: Translate {
             y: Math.round(16 * Theming.spacingMultiplier * (1 - root.openProgress))
-        }
-
-        // Liquid Glass backdrop refraction + specular rim (reuses window's shared backdrop)
-        MatusLiquidGlass {
-            anchors.fill: parent
-            visible: Theming.liquidGlassActive
-            radius: dialogCard.radius
-            tint: Theming.surfaceContainerLow
-            screenX: root._cardSceneX
-            screenY: root._cardSceneY
         }
 
         // Full-surface hover & click sink to consume clicks inside the dialog

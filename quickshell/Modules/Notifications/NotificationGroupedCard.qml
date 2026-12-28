@@ -17,6 +17,7 @@ Item {
     required property var modelData
     property real timeTick: 0
     property bool panelOpen: true
+    property Item glassBackdrop: null
 
     readonly property var _groupData: modelData || null
     readonly property var _notifications: (_groupData && _groupData.notifications) ? _groupData.notifications : []
@@ -66,9 +67,13 @@ Item {
     height: implicitHeight
     clip: true
 
+    onYChanged: contentCard.syncScenePos()
+
     onPanelOpenChanged: {
         if (!panelOpen)
             _expanded = false
+        else
+            Qt.callLater(contentCard.syncScenePos)
     }
 
     on_ExpandedChanged: {
@@ -97,7 +102,7 @@ Item {
     }
 
     // Group background card slides on group swipe, fades on exit
-    Rectangle {
+    MatusLiquidGlassContainer {
         id: contentCard
 
         x: root._groupSwipeX
@@ -105,7 +110,11 @@ Item {
         implicitHeight: groupColumn.implicitHeight + Theming.panelPaddingSm * 2
         height: implicitHeight
         radius: Theming.radiusLg
-        color: Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency)
+        preset: "soft"
+        backdrop: root.glassBackdrop
+        scrollView: root.ListView.view
+        tint: Theming.surfaceContainer
+        materialColor: Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency)
 
         Behavior on height {
             enabled: root._animateHeight

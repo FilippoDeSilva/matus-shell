@@ -22,16 +22,22 @@ ShaderEffect {
     property string wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(root.QsWindow?.window?.screen ?? null)
     property Item backdrop: null
 
+    // Optional hardcoded liquid glass preset ("" follows user settings; e.g. "soft", "frosted", "clear").
+    property string preset: ""
+    property bool rimEnabled: root.preset === ""
+
+    readonly property var _overrideRecipe: root.preset !== "" ? Theming.resolveLiquidRecipe(root.preset) : null
+
     property color tint: Theming.surface
-    property real tintOpacity: Theming.liquidTint
-    property real blur: Theming.liquidBlur
-    property real bevel: Theming.liquidBevel
-    property real depth: Theming.liquidDepth
-    property real strength: Theming.liquidStrength
-    property real dispersion: Theming.liquidDispersion
-    property real bulge: Theming.liquidBulge
-    property real adapt: Theming.liquidAdapt
-    property real rimStrength: Theming.liquidRim
+    property real tintOpacity: root._overrideRecipe ? root._overrideRecipe.tint : Theming.liquidTint
+    property real blur: root._overrideRecipe ? root._overrideRecipe.blur : Theming.liquidBlur
+    property real bevel: root._overrideRecipe ? root._overrideRecipe.bevel : Theming.liquidBevel
+    property real depth: root._overrideRecipe ? root._overrideRecipe.depth : Theming.liquidDepth
+    property real strength: root._overrideRecipe ? root._overrideRecipe.strength : Theming.liquidStrength
+    property real dispersion: root._overrideRecipe ? root._overrideRecipe.dispersion : Theming.liquidDispersion
+    property real bulge: root._overrideRecipe ? root._overrideRecipe.bulge : Theming.liquidBulge
+    property real adapt: root._overrideRecipe ? root._overrideRecipe.adapt : Theming.liquidAdapt
+    property real rimStrength: root.rimEnabled ? (root._overrideRecipe ? root._overrideRecipe.rim : Theming.liquidRim) : 0.0
     property color rimColor: Theming.liquidRimColor
     property real edgeLineStrength: Theming.liquidEdgeLine
     property real edgeLightStrength: Theming.liquidEdgeLight
@@ -42,16 +48,23 @@ ShaderEffect {
 
     readonly property bool ready: {
         if (root.backdrop !== null)
-            return root.backdrop.width > 0 && root.backdrop.height > 0
+            return root.backdrop.ready !== undefined ? root.backdrop.ready : (root.backdrop.width > 0 && root.backdrop.height > 0)
         if (root._sharedBackdrop !== null)
             return root._sharedBackdrop.ready
         return localBackdrop.ready
     }
 
     readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
-    readonly property Item _sharedBackdrop: (root.visible && root.backdrop === null) ? (MatusGlassBackdrops.find(root._windowHost, root.blur) ?? MatusGlassBackdrops.find(root._windowHost)) : null
+    readonly property Item _sharedBackdrop: {
+        if (!root.visible || root.backdrop !== null)
+            return null
+        const exact = MatusGlassBackdrops.find(root._windowHost, root.blur)
+        if (exact !== null)
+            return exact
+        return root.preset !== "" ? null : MatusGlassBackdrops.find(root._windowHost)
+    }
     readonly property Item _activeSource: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop : localBackdrop)
-    readonly property Item _textureItem: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop.texture : localBackdrop.texture)
+    readonly property Item _textureItem: root.backdrop !== null ? (root.backdrop.texture ?? root.backdrop) : (root._sharedBackdrop !== null ? root._sharedBackdrop.texture : localBackdrop.texture)
     readonly property real _texWidth: root._textureItem && root._textureItem.width > 0 ? root._textureItem.width : root.screenWidth
     readonly property real _texHeight: root._textureItem && root._textureItem.height > 0 ? root._textureItem.height : root.screenHeight
     readonly property real _texGrain: (root._activeSource && root._activeSource.grain !== undefined) ? root._activeSource.grain : 1
@@ -79,7 +92,7 @@ ShaderEffect {
         preblur: true
         screen: root.QsWindow?.window?.screen ?? null
         wallpaperUrl: root.wallpaperUrl
-        blurMax: Theming.liquidBlurMax
+        blurMax: root.blur
     }
 
     Item {

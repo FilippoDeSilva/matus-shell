@@ -156,24 +156,19 @@ Item {
                     opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
                     layer.enabled: root.visible && !Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999
 
-                    Rectangle {
+                    MatusLiquidGlassContainer {
                         id: bgRect
 
                         anchors.fill: parent
                         anchors.margins: bgGroup._shadowMargin
-                        color: Theming.liquidGlassActive ? "transparent" : root.surfaceColor
                         radius: Theming.radiusLg
+                        preset: "soft"
+                        tint: root.surfaceColor
+                        autoTrackScenePos: false
+                        screenX: centeringContainer.x + animatedWrapper.x
+                        screenY: centeringContainer.y + animatedWrapper.y
 
                         MatusShellShadow {}
-
-                        MatusLiquidGlass {
-                            anchors.fill: parent
-                            visible: Theming.liquidGlassActive
-                            radius: Theming.radiusLg
-                            tint: root.surfaceColor
-                            screenX: centeringContainer.x + animatedWrapper.x
-                            screenY: centeringContainer.y + animatedWrapper.y
-                        }
                     }
                 }
 

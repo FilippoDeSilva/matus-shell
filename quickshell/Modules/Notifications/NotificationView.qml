@@ -87,6 +87,17 @@ FocusScope {
         }
     }
 
+    // Shared blur backdrop for grouped notification cards (avoids per-delegate wallpaper blurs)
+    MatusGlassSource {
+        id: softBackdrop
+
+        active: root.isOpen && Theming.liquidGlassActive
+        preblur: true
+        screen: root.QsWindow?.window?.screen ?? null
+        wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(root.QsWindow?.window?.screen ?? null)
+        blurMax: Theming.resolveLiquidRecipe("soft").blur
+    }
+
     // Refreshes relative timestamps while open
     Timer {
         id: timeTickTimer
@@ -492,6 +503,7 @@ FocusScope {
                     width: notifListView.width
                     panelOpen: tab.panelOpen
                     timeTick: tab.timeTick
+                    glassBackdrop: softBackdrop
 
                     onDismissGroupClicked: function (notifs) {
                         if (tab.isHistory) {
