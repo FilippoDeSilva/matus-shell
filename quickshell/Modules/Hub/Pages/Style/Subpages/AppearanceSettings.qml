@@ -502,7 +502,6 @@ HubPageBase {
         showRimSection: true
         tone: root.tone
         revealActive: root.revealActive
-        configKeyPrefix: "appearance."
         rimEnabled: MatusConfig.appearance.liquidGlassRimEnabled
         rimStyle: MatusConfig.appearance.liquidGlassRimStyle
         rimWidth: Math.max(1, Math.min(3, Math.round(MatusConfig.appearance.liquidGlassRimWidth)))
@@ -515,9 +514,17 @@ HubPageBase {
         rimStrengthTitle: "Reflection intensity"
         tileHeight: Math.round(96 * Theming.paddingMultiplier)
         cardTopMargin: 0
+        onRimEnabledToggled: function (enabled) {
+            MatusConfig.appearance.liquidGlassRimEnabled = enabled
+            MatusLogger.log("Set", "Liquid glass rim enabled: " + enabled)
+        }
         onRimStyleSelected: function (value) {
             MatusConfig.appearance.liquidGlassRimStyle = value
             MatusLogger.log("Set", "Liquid glass rim style: " + value)
+        }
+        onRimWidthModified: function (width) {
+            MatusConfig.appearance.liquidGlassRimWidth = width
+            MatusLogger.log("Set", "Liquid glass rim width: " + width)
         }
         onRimStrengthModified: function (value) {
             MatusConfig.appearance.liquidGlassRimStrength = value

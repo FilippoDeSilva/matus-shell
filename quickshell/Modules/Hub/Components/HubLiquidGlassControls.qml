@@ -19,11 +19,9 @@ ColumnLayout {
     property string rimColor: "white"
     property var tone: null
     property bool compactGrid: false
-    property bool last: false
     property bool showPresetCard: true
     property bool showRimSection: true
     property bool revealActive: true
-    property string configKeyPrefix: ""
     property string presetTitle: "Glass preset"
     property string presetSubtitle: "Tune refraction depth, blur, and bevel sheen"
     property string rimToggleTitle: "Specular rim"
@@ -35,7 +33,7 @@ ColumnLayout {
     property real tileHeight: Math.round(92 * Theming.paddingMultiplier)
     property real cardTopMargin: Math.round(6 * Theming.spacingMultiplier)
 
-    readonly property var liquidGlassPresets: [
+    readonly property var _liquidGlassPresets: [
         {
             "label": "Liquid Glass",
             "value": "liquid",
@@ -77,7 +75,7 @@ ColumnLayout {
             "morphShape": MaterialShape.Shape.SoftBurst
         }
     ]
-    readonly property var liquidGlassRimStyles: [
+    readonly property var _liquidGlassRimStyles: [
         {
             "label": "Specular",
             "value": "specular",
@@ -152,7 +150,7 @@ ColumnLayout {
             columns: root.compactGrid ? 3 : 5
             tileHeight: root.tileHeight
             currentValue: root.preset
-            model: root.liquidGlassPresets
+            model: root._liquidGlassPresets
             useShapeIcon: true
             onSelected: function (value) {
                 root.presetSelected(value)
@@ -164,18 +162,15 @@ ColumnLayout {
     MatusToggleRow {
         Layout.fillWidth: true
         visible: root.showRimSection
-        last: root.last && !root.rimEnabled
+        first: true
+        last: true
         tone: root.tone
-        configKey: root.configKeyPrefix !== "" ? root.configKeyPrefix + "liquidGlassRimEnabled" : ""
         iconName: "flare"
         title: root.rimToggleTitle
         subtitle: root.rimToggleSubtitle
         active: root.rimEnabled
         checked: root.rimEnabled
-        onToggled: {
-            if (root.configKeyPrefix === "")
-                root.rimEnabledToggled(!root.rimEnabled)
-        }
+        onToggled: root.rimEnabledToggled(!root.rimEnabled)
     }
 
     // Liquid Glass rim style selector
@@ -188,7 +183,7 @@ ColumnLayout {
         tone: root.tone
         icon: "auto_awesome"
         title: "Rim style"
-        subtitle: root.liquidGlassRimStyles.find(style => style.value === root.rimStyle)?.fullDesc ?? "Top-lit reflection & glass lip"
+        subtitle: root._liquidGlassRimStyles.find(style => style.value === root.rimStyle)?.fullDesc ?? "Top-lit reflection & glass lip"
 
         HubOptionGrid {
             Layout.fillWidth: true
@@ -196,7 +191,7 @@ ColumnLayout {
             columns: root.compactGrid ? 3 : 5
             tileHeight: root.tileHeight
             currentValue: root.rimStyle
-            model: root.liquidGlassRimStyles
+            model: root._liquidGlassRimStyles
             useShapeIcon: true
             onSelected: function (value) {
                 root.rimStyleSelected(value)
@@ -208,8 +203,9 @@ ColumnLayout {
     MatusStepperRow {
         Layout.fillWidth: true
         visible: root.showRimSection && root.rimEnabled
+        first: true
+        last: false
         tone: root.tone
-        configKey: root.configKeyPrefix !== "" ? root.configKeyPrefix + "liquidGlassRimWidth" : ""
         iconName: "line_weight"
         title: root.rimWidthTitle
         subtitle: root.rimWidthSubtitle
@@ -220,13 +216,9 @@ ColumnLayout {
         defaultValue: 1
         value: Math.max(1, Math.min(3, Math.round(root.rimWidth)))
         onValueModified: function (newValue) {
-            if (root.configKeyPrefix === "")
-                root.rimWidthModified(Math.max(1, Math.min(3, Math.round(newValue))))
+            root.rimWidthModified(Math.max(1, Math.min(3, Math.round(newValue))))
         }
-        onResetClicked: {
-            if (root.configKeyPrefix === "")
-                root.rimWidthModified(1)
-        }
+        onResetClicked: root.rimWidthModified(1)
     }
 
     // Liquid Glass rim strength slider
@@ -234,7 +226,8 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.showRimSection && root.rimEnabled
         connected: true
-        last: root.last
+        first: false
+        last: true
         tone: root.tone
         iconName: "brightness_6"
         title: root.rimStrengthTitle

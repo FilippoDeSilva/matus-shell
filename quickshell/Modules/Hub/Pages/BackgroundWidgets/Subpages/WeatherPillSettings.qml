@@ -34,6 +34,7 @@ HubPageBase {
         title: "Pill backdrop"
         configNode: MatusConfig.backgroundWidgets.weather.pill
         logLabel: "Weather pill backdrop"
+        showRimControls: false
     }
 
     ColorPaletteGrid {

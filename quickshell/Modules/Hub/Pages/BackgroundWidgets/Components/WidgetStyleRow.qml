@@ -18,6 +18,7 @@ ColumnLayout {
     property string iconName: "category"
     property string title: "Preset"
     property string subtitle: "Wallpaper, Material, frosted Blur, or Liquid Glass surface"
+    property bool showRimControls: true
 
     function _applyStyle(index: int) {
         if (!root.configNode)
@@ -73,5 +74,6 @@ ColumnLayout {
         logLabel: root.logLabel
         tone: root.tone
         last: root.last
+        showRimControls: root.showRimControls
     }
 }

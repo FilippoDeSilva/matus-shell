@@ -15,6 +15,7 @@ ColumnLayout {
     property string logLabel: "Widget"
     property var tone: null
     property bool last: false
+    property bool showRimControls: true
 
     readonly property string _normalizedStyle: MatusWidgetRegistry.normalizeWidgetStyle(root.configNode ? root.configNode.style : "material")
     readonly property bool _isLiquid: root._normalizedStyle === "liquid"
@@ -140,7 +141,7 @@ ColumnLayout {
         visible: root._isLiquid
         tone: root.tone
         compactGrid: root._compactGrid
-        last: root.last
+        showRimSection: root.showRimControls
         preset: root._liquidPreset
         rimEnabled: root._rimEnabled
         rimStyle: root._rimStyle

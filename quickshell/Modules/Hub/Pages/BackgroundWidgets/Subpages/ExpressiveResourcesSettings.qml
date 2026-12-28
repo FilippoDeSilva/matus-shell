@@ -94,6 +94,7 @@ HubPageBase {
         visible: MatusConfig.backgroundWidgets.expressiveResources.enabled
         configNode: MatusConfig.backgroundWidgets.expressiveResources
         logLabel: "Expressive resources preset"
+        showRimControls: false
     }
 
     HubSectionHeader {

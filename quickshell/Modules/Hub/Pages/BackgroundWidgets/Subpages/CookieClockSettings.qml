@@ -189,6 +189,7 @@ HubPageBase {
         visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
         configNode: MatusConfig.backgroundWidgets.clock.cookie
         logLabel: "Cookie clock preset"
+        showRimControls: false
     }
 
     MatusConnectedRow {
