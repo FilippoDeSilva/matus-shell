@@ -15,6 +15,7 @@ Item {
     required property var wsMap
     required property int shownCount
     property int orientation: 0
+    property bool animationsEnabled: true
 
     readonly property real s: Theming.paddingMultiplier
     readonly property real cellSize: 24 * root.s
@@ -91,7 +92,7 @@ Item {
 
     // Dual-speed trailing glides
     Behavior on activeLead {
-        enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+        enabled: root.animationsEnabled
 
         NumberAnimation {
             duration: MatusMotion.durationShort2
@@ -101,7 +102,7 @@ Item {
     }
 
     Behavior on activeFollow {
-        enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+        enabled: root.animationsEnabled
 
         NumberAnimation {
             duration: MatusMotion.durationMedium2
@@ -111,7 +112,7 @@ Item {
     }
 
     Behavior on hoverLead {
-        enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+        enabled: root.animationsEnabled
 
         NumberAnimation {
             duration: MatusMotion.durationShort2
@@ -121,7 +122,7 @@ Item {
     }
 
     Behavior on hoverFollow {
-        enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+        enabled: root.animationsEnabled
 
         NumberAnimation {
             duration: MatusMotion.durationMedium2
@@ -149,7 +150,7 @@ Item {
             opacity: root.hoveredIndex >= 0 ? 1 : 0
 
             Behavior on opacity {
-                enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+                enabled: root.animationsEnabled
 
                 MatusAnim {
                     type: MatusAnim.FastEffects
@@ -244,7 +245,7 @@ Item {
             }
 
             Behavior on scale {
-                enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+                enabled: root.animationsEnabled
 
                 MatusAnim {
                     type: MatusAnim.FastSpatial

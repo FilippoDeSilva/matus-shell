@@ -12,6 +12,7 @@ Item {
     id: root
 
     property int orientation: 0
+    property bool animationsEnabled: (MatusOverlays.barContent?.state?.revealProgress ?? 1) > 0.99
 
     readonly property real s: Theming.paddingMultiplier
     readonly property real fs: Theming.fontMultiplier
@@ -128,7 +129,7 @@ Item {
         count: root.altWsShownCount
         activeWsIndex: root.activeWsIndex
         orientation: root.orientation
-        animationsEnabled: (MatusOverlays.barContent?.state?.revealProgress ?? 1) > 0.99
+        animationsEnabled: root.animationsEnabled
 
         onFocusRequested: function (wsName) {
             root.focusWorkspace(wsName)
@@ -148,6 +149,7 @@ Item {
         wsMap: root.wsMap
         shownCount: root.wsShownCount
         orientation: root.orientation
+        animationsEnabled: root.animationsEnabled
     }
 
     // Numeric style text index view
@@ -159,6 +161,7 @@ Item {
         wsMap: root.wsMap
         shownCount: root.wsShownCount
         orientation: root.orientation
+        animationsEnabled: root.animationsEnabled
     }
 
     // Fallback wheel cycle area for views without embedded wheel dispatch (material & index)

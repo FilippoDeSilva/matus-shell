@@ -14,6 +14,7 @@ Item {
     required property var wsMap
     required property int shownCount
     property int orientation: 0
+    property bool animationsEnabled: true
 
     readonly property real activeSize: Math.round(Theming.barPillHeight * 0.52)
     readonly property real restSize: Math.max(Math.round(9 * Theming.fontMultiplier), Math.round(Theming.barPillHeight * 0.3))
@@ -143,7 +144,7 @@ Item {
             opacity: slot.isActive ? MatusConfig.bar.widgets.workspaces.activeOpacity / 100 : slot.hovered ? 1 : slot.isOccupied ? 0.75 : 0.32
 
             Behavior on font.pixelSize {
-                enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+                enabled: root.animationsEnabled
 
                 MatusAnim {
                     type: MatusAnim.DefaultEffects
@@ -151,7 +152,7 @@ Item {
             }
 
             Behavior on opacity {
-                enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+                enabled: root.animationsEnabled
 
                 MatusAnim {
                     type: MatusAnim.DefaultEffects
@@ -159,7 +160,7 @@ Item {
             }
 
             Behavior on anchors.verticalCenterOffset {
-                enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+                enabled: root.animationsEnabled
 
                 MatusAnim {
                     type: MatusAnim.DefaultEffects
@@ -167,7 +168,7 @@ Item {
             }
 
             Behavior on anchors.horizontalCenterOffset {
-                enabled: MatusOverlays.barContent && MatusOverlays.barContent.state.revealProgress > 0.99
+                enabled: root.animationsEnabled
 
                 MatusAnim {
                     type: MatusAnim.DefaultEffects

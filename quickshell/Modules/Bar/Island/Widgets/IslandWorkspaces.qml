@@ -53,6 +53,7 @@ Item {
         id: ws
 
         x: root.sidePadding
+        animationsEnabled: MatusConfig.bar.island.workspaces && root.active
     }
 
     Behavior on opacity {
