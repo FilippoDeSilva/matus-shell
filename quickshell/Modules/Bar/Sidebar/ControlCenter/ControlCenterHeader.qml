@@ -75,6 +75,8 @@ Rectangle {
             switch (root.effectiveStyle) {
             case "compact":
                 return compactFaceComp
+            case "compactTonal":
+                return compactTonalFaceComp
             case "hero":
                 return heroFaceComp
             case "headline":
@@ -113,6 +115,25 @@ Rectangle {
             editMode: root.editMode
             settingsOpen: root.settingsOpen
             showUsername: root.showUsernameInCompact
+            greetingText: root.greetingText
+            formattedUsername: root.formattedUsername
+            uptimeString: MatusSystemService.uptimeString
+            onEditModeToggled: root.editModeToggled()
+            onCloseRequested: root.closeRequested()
+            onDispatchAfterCloseRequested: fn => root.dispatchAfterCloseRequested(fn)
+        }
+    }
+
+    Component {
+        id: compactTonalFaceComp
+
+        CompactFace {
+            anchors.fill: parent
+            revealed: root.isOpen
+            editMode: root.editMode
+            settingsOpen: root.settingsOpen
+            showUsername: root.showUsernameInCompact
+            tonal: true
             greetingText: root.greetingText
             formattedUsername: root.formattedUsername
             uptimeString: MatusSystemService.uptimeString
@@ -179,6 +200,7 @@ Rectangle {
 
         required property string uptimeString
         property color pillColor: Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
+        property color pillIconColor: Theming.surfaceOn
         property color textColor: Theming.surfaceVariantOn
         property int textWeight: MatusText.Weight.Regular
         property real verticalPad: Math.round(6 * Theming.paddingMultiplier)
@@ -350,6 +372,7 @@ Rectangle {
         property real buttonSize: Theming.iconCircleSize
         property int revealBaseDelay: root._actionRevealDelayMs
         property color pillColor: Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
+        property color pillIconColor: Theming.surfaceOn
         readonly property var _actions: ["edit", "settings", "lock", "power"]
 
         signal editModeToggled
@@ -428,6 +451,7 @@ Rectangle {
                         editMode: actionsRoot.editMode
                         settingsOpen: actionsRoot.settingsOpen
                         btnSize: actionsRoot.buttonSize
+                        iconColor: actionsRoot.pillIconColor
                         onActionClicked: a => actionsRoot._dispatch(a)
                     }
                 }
@@ -608,6 +632,7 @@ Rectangle {
         required property bool editMode
         required property bool settingsOpen
         property bool showUsername: false
+        property bool tonal: false
         required property string greetingText
         required property string formattedUsername
         required property string uptimeString
@@ -632,7 +657,7 @@ Rectangle {
                 Layout.maximumWidth: Math.max(0, compactRow.width - compactActions.implicitWidth - Theming.spacingSm * 3)
                 implicitHeight: Math.round(42 * Theming.paddingMultiplier)
                 radius: height / 2
-                color: Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
+                color: compactFace.tonal ? Theming.primaryContainer : Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
 
                 transform: Translate {
                     id: compactPillSlide
@@ -665,7 +690,7 @@ Rectangle {
                             text: compactFace.showUsername ? compactFace.greetingText : compactFace.greetingText.replace(/,$/, "")
                             size: Theming.fontSizeNormal
                             weight: MatusText.Weight.DemiBold
-                            color: Theming.surfaceOn
+                            color: compactFace.tonal ? Theming.primaryContainerOn : Theming.surfaceOn
                             elide: Text.ElideRight
                         }
 
@@ -677,7 +702,7 @@ Rectangle {
                             text: compactFace.formattedUsername
                             size: Theming.fontSizeNormal
                             weight: MatusText.Weight.DemiBold
-                            color: Theming.surfaceOn
+                            color: compactFace.tonal ? Theming.primaryContainerOn : Theming.surfaceOn
                             elide: Text.ElideRight
                         }
                     }
@@ -704,7 +729,7 @@ Rectangle {
                 implicitWidth: compactStatusRow.implicitWidth + Math.round(24 * Theming.paddingMultiplier)
                 implicitHeight: Math.round(36 * Theming.paddingMultiplier)
                 radius: height / 2
-                color: Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
+                color: compactFace.tonal ? Theming.tertiaryContainer : Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
 
                 transform: Translate {
                     id: compactStatusSlide
@@ -720,20 +745,20 @@ Rectangle {
                         text: MatusSystemService.hostname
                         size: Theming.fontSizeSmall
                         weight: MatusText.Weight.Medium
-                        color: Theming.surfaceOn
+                        color: compactFace.tonal ? Theming.tertiaryContainerOn : Theming.surfaceOn
                         elide: Text.ElideRight
                     }
 
                     MatusText {
                         text: "•"
                         size: Theming.fontSizeSmall
-                        color: Theming.surfaceVariantOn
+                        color: compactFace.tonal ? Theming.withAlpha(Theming.tertiaryContainerOn, 0.8) : Theming.surfaceVariantOn
                     }
 
                     MatusText {
                         text: "Up " + compactFace.uptimeString
                         size: Theming.fontSizeSmall
-                        color: Theming.surfaceVariantOn
+                        color: compactFace.tonal ? Theming.withAlpha(Theming.tertiaryContainerOn, 0.8) : Theming.surfaceVariantOn
                         elide: Text.ElideRight
                     }
                 }
@@ -759,6 +784,8 @@ Rectangle {
 
                 mode: "pill"
                 buttonSize: Math.round(30 * Theming.paddingMultiplier)
+                pillColor: compactFace.tonal ? Theming.primaryContainer : Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
+                pillIconColor: compactFace.tonal ? Theming.primaryContainerOn : Theming.surfaceOn
                 editMode: compactFace.editMode
                 settingsOpen: compactFace.settingsOpen
                 onEditModeToggled: compactFace.editModeToggled()

@@ -14,6 +14,10 @@ Singleton {
             label: "Compact"
         },
         {
+            id: "compactTonal",
+            label: "Compact Tonal"
+        },
+        {
             id: "hero",
             label: "Hero"
         },
