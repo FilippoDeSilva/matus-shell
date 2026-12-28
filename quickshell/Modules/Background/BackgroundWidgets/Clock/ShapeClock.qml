@@ -28,6 +28,7 @@ BackgroundWidgetRoot {
     readonly property string dateText: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM")
 
     style: MatusConfig.backgroundWidgets.clock.shape.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.clock.shape
     backgroundColorRole: MatusConfig.backgroundWidgets.clock.shape.backgroundColor
     accentColorRole: MatusConfig.backgroundWidgets.clock.shape.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.shape.scale ?? 1.0

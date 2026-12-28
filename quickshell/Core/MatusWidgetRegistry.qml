@@ -21,6 +21,10 @@ Singleton {
         {
             "text": "Blur",
             "value": "blur"
+        },
+        {
+            "text": "Liquid Glass",
+            "value": "liquid"
         }
     ]
 

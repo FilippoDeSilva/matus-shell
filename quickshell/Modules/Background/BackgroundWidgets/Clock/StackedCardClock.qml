@@ -27,6 +27,7 @@ BackgroundWidgetRoot {
     readonly property string dateText: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM") + (root.showSeconds ? "  ·  " + root.secondText : "")
 
     style: MatusConfig.backgroundWidgets.clock.stackedCard.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.clock.stackedCard
     backgroundColorRole: MatusConfig.backgroundWidgets.clock.stackedCard.backgroundColor
     accentColorRole: MatusConfig.backgroundWidgets.clock.stackedCard.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.stackedCard.scale ?? 1.0

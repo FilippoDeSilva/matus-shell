@@ -785,6 +785,41 @@ Item {
         return surfaceOn
     }
 
+    function resolveLiquidRecipe(preset: string): var {
+        const recipe = Object.assign({}, root._liquidFactory, root._liquidPresets[preset] ?? ({}))
+        const autoTint = root.isDark ? 30 : 36
+        const tintPercent = recipe.tint > 0 ? recipe.tint : autoTint
+        const ior = recipe.ior / 100.0
+        return {
+            "blur": recipe.blur,
+            "tint": tintPercent / 100.0,
+            "bevel": recipe.bevel,
+            "depth": recipe.depth,
+            "strength": 1.0 - 1.0 / ior,
+            "dispersion": recipe.dispersion / 100.0,
+            "bulge": recipe.bulge / 100.0,
+            "adapt": recipe.adapt / 100.0,
+            "rim": recipe.rim / 100.0
+        }
+    }
+
+    function resolveLiquidRimRecipe(rimStyle: string, rimColorRole: string, rimWidth: int, rimStrength: real, rimEnabled: bool, recipeRim: real): var {
+        const style = root._liquidRimStyles[rimStyle] ?? root._liquidRimStyles.specular
+        const r = style[root.isDark ? "dark" : "light"]
+        const edgeColor = root.resolveLiquidGlassRimColor(rimColorRole)
+        const rimColor = rimStyle === "hairline" ? edgeColor : (root.isDark ? root.withAlpha(root.primaryFixed, 0.14) : root.withAlpha(root.onPrimaryFixedVariant, 0.14))
+        return {
+            "rim": rimEnabled ? recipeRim * rimStrength : 0.0,
+            "rimColor": rimColor,
+            "edgeLine": r.line,
+            "edgeLight": r.light,
+            "edgeColor": edgeColor,
+            "edgeLip": r.lip,
+            "edgeLipColor": root.shadow,
+            "edgeWidth": Math.max(1.0, Math.min(3.0, rimWidth === 1 ? 1.25 : rimWidth))
+        }
+    }
+
     function resolveLiquidGlassRimColor(role: string): color {
         if (role === "primary")
             return primaryFixed

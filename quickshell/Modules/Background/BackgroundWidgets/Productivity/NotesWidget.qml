@@ -69,31 +69,31 @@ BackgroundWidgetRoot {
     // Note-tinted surface alphas per style
     readonly property real tintedCardAlpha: root.isMaterial ? 0.24 : 0.28
 
-    readonly property real tintedItemAlpha: root.isMaterial ? 0.18 : (root.isBlur ? 0.22 : 0.25)
+    readonly property real tintedItemAlpha: root.isMaterial ? 0.18 : ((root.isBlur || root.isLiquid) ? 0.22 : 0.25)
 
-    readonly property real tintedSelectedAlpha: root.isMaterial ? 0.30 : (root.isBlur ? 0.35 : 0.38)
+    readonly property real tintedSelectedAlpha: root.isMaterial ? 0.30 : ((root.isBlur || root.isLiquid) ? 0.35 : 0.38)
 
-    readonly property real tintedEditorAlpha: root.isMaterial ? 0.18 : (root.isBlur ? 0.20 : 0.24)
+    readonly property real tintedEditorAlpha: root.isMaterial ? 0.18 : ((root.isBlur || root.isLiquid) ? 0.20 : 0.24)
 
     // Fills
     readonly property color plainCardFill: root.surfaceCardFill
 
-    readonly property color sidebarFill: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.08) : (root.isMaterial ? Theming.withAlpha(root.onSurface, 0.06) : Theming.withAlpha(Theming.surfaceContainer, 0.70))
+    readonly property color sidebarFill: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.08) : (root.isMaterial ? Theming.withAlpha(root.onSurface, 0.06) : Theming.withAlpha(Theming.surfaceContainer, 0.70))
 
-    readonly property color editorFill: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.10) : (root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : Theming.withAlpha(Theming.surfaceContainer, 0.80))
+    readonly property color editorFill: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.10) : (root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : Theming.withAlpha(Theming.surfaceContainer, 0.80))
 
-    readonly property color fieldFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.08) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.65))
+    readonly property color fieldFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.08) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.65))
 
-    readonly property color fieldBorderColor: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.13) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(root.onSurface, 0.10))
+    readonly property color fieldBorderColor: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.13) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(root.onSurface, 0.10))
 
     // Controls
-    readonly property color softButtonFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.10) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.surfaceContainerHighest)
+    readonly property color softButtonFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.10) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.surfaceContainerHighest)
 
-    readonly property color idleChipFill: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(root.onSurface, 0.08)
+    readonly property color idleChipFill: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(root.onSurface, 0.08)
 
-    readonly property color washHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.16) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(root.onSurface, 0.12))
+    readonly property color washHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.16) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(root.onSurface, 0.12))
 
-    readonly property color emptySwatchFill: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.surfaceContainerHighest
+    readonly property color emptySwatchFill: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.surfaceContainerHighest
 
     readonly property real cardSpacing: root.cellSpacing
 
@@ -199,6 +199,7 @@ BackgroundWidgetRoot {
     }
 
     style: MatusConfig.backgroundWidgets.notes.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.notes
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth
@@ -1002,7 +1003,7 @@ BackgroundWidgetRoot {
         implicitHeight: 18
         implicitWidth: countText.implicitWidth + 10
         radius: height / 2
-        color: root.isBlur ? Theming.withAlpha("#ffffff", 0.16) : (root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : Theming.withAlpha(Theming.surfaceContainerHighest, 0.85))
+        color: (root.isBlur || root.isLiquid) ? Theming.withAlpha("#ffffff", 0.16) : (root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : Theming.withAlpha(Theming.surfaceContainerHighest, 0.85))
         border.width: root.cardBorderWidth
         border.color: root.cardBorderColor
 
@@ -1027,7 +1028,7 @@ BackgroundWidgetRoot {
         readonly property color cardBg: {
             if (isTinted)
                 return Theming.withAlpha(cardTint, root.tintedCardAlpha)
-            if (root.isBlur)
+            if (root.isBlur || root.isLiquid)
                 return Theming.withAlpha("#ffffff", noteData && noteData.pinned ? 0.18 : 0.10)
             if (root.isMaterial)
                 return Theming.withAlpha(root.onSurface, noteData && noteData.pinned ? 0.14 : 0.08)

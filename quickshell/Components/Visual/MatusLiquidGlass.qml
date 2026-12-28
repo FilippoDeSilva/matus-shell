@@ -49,7 +49,7 @@ ShaderEffect {
     }
 
     readonly property Item _windowHost: root.QsWindow?.contentItem ?? null
-    readonly property Item _sharedBackdrop: (root.visible && root.backdrop === null) ? MatusGlassBackdrops.find(root._windowHost) : null
+    readonly property Item _sharedBackdrop: (root.visible && root.backdrop === null) ? (MatusGlassBackdrops.find(root._windowHost, root.blur) ?? MatusGlassBackdrops.find(root._windowHost)) : null
     readonly property Item _activeSource: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop : localBackdrop)
     readonly property Item _textureItem: root.backdrop !== null ? root.backdrop : (root._sharedBackdrop !== null ? root._sharedBackdrop.texture : localBackdrop.texture)
     readonly property real _texWidth: root._textureItem && root._textureItem.width > 0 ? root._textureItem.width : root.screenWidth

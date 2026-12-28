@@ -18,6 +18,14 @@ Item {
     property real renderScale: 1.0
     property real effectiveScale: 1.0
     property string style: "material"
+    property real liquidBlur: Theming.liquidBlur
+    property real liquidTint: Theming.liquidTint
+    property real liquidBevel: Theming.liquidBevel
+    property real liquidDepth: Theming.liquidDepth
+    property real liquidStrength: Theming.liquidStrength
+    property real liquidDispersion: Theming.liquidDispersion
+    property real liquidBulge: Theming.liquidBulge
+    property real liquidAdapt: Theming.liquidAdapt
     property real canvasX: 0
     property real canvasY: 0
     property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
@@ -46,6 +54,7 @@ Item {
     readonly property bool _isMaterial: root._normalizedStyle === "material"
     readonly property bool _isWallpaper: root._normalizedStyle === "wallpaper"
     readonly property bool _isBlur: root._normalizedStyle === "blur"
+    readonly property bool _isLiquid: root._normalizedStyle === "liquid"
     readonly property real _effectiveScale: Math.max(1.0, Math.min(3.0, root.renderScale))
     readonly property real _targetFill: Math.max(0.03, Math.min(0.97, root.valuePercent / 100))
     readonly property real _targetAmplitude: root.waveEnabled ? 3.5 : 0
@@ -112,10 +121,10 @@ Item {
             width: _scaledSize
             height: _scaledSize
 
-            // Shape-masked backdrop shared by wallpaper and blur presets
+            // Shape-masked backdrop shared by wallpaper, blur, and liquid presets
             Loader {
                 anchors.fill: parent
-                active: root._isWallpaper || root._isBlur
+                active: root._isWallpaper || root._isBlur || root._isLiquid
                 sourceComponent: maskedBackdrop
             }
 
@@ -269,7 +278,7 @@ Item {
 
                 Loader {
                     anchors.fill: parent
-                    sourceComponent: root._isBlur ? blurContent : wallpaperContent
+                    sourceComponent: root._isBlur ? blurContent : (root._isLiquid ? liquidContent : wallpaperContent)
                 }
 
                 Rectangle {
@@ -327,6 +336,31 @@ Item {
             screenWidth: root.screenWidth
             screenHeight: root.screenHeight
             visualScale: root.effectiveScale / root._effectiveScale
+        }
+    }
+
+    // Liquid glass preset content: refractive wallpaper shader (rim disabled for non-rect silhouette)
+    Component {
+        id: liquidContent
+
+        MatusLiquidGlass {
+            readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale / root._effectiveScale)
+
+            anchors.fill: parent
+            radius: 0
+            blur: root.liquidBlur
+            tintOpacity: root.liquidTint
+            bevel: root.liquidBevel
+            depth: root.liquidDepth
+            strength: root.liquidStrength
+            dispersion: root.liquidDispersion
+            bulge: root.liquidBulge
+            adapt: root.liquidAdapt
+            rimStrength: 0
+            screenX: root.canvasX / _scaleFactor
+            screenY: root.canvasY / _scaleFactor
+            screenWidth: root.screenWidth / _scaleFactor
+            screenHeight: root.screenHeight / _scaleFactor
         }
     }
 }

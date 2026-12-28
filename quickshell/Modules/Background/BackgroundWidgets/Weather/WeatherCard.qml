@@ -17,19 +17,19 @@ BackgroundWidgetRoot {
     readonly property var wx: MatusWeatherService
 
     // Hero condition panel (1x2 slab)
-    readonly property color heroPanelFill: root.isMaterial ? root.accentColor : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.shadow, 0.30))
+    readonly property color heroPanelFill: root.isMaterial ? root.accentColor : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.shadow, 0.30))
 
     readonly property color heroPanelOn: root.isMaterial ? root.accentColorOn : root.accentColor
 
     // Capsule badges & chips
-    readonly property color badgeFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.10) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.75))
+    readonly property color badgeFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.10) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.75))
 
     readonly property color dividerColor: root.surfaceDivider
 
     // 2x3 Metric tiles
     readonly property color tileNormalFill: root.surfaceCardFill
 
-    readonly property color tileHighlightFill: root.isMaterial ? Theming.withAlpha(root.accentColor, 0.25) : (root.isBlur ? Theming.withAlpha(root.accentColor, 0.15) : Theming.withAlpha(root.accentColor, 0.12))
+    readonly property color tileHighlightFill: root.isMaterial ? Theming.withAlpha(root.accentColor, 0.25) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(root.accentColor, 0.15) : Theming.withAlpha(root.accentColor, 0.12))
 
     readonly property color tileHighlightBorder: root.showBorders ? Theming.withAlpha(root.accentColor, 0.45) : "transparent"
 
@@ -54,6 +54,7 @@ BackgroundWidgetRoot {
     readonly property bool isExpanded: root.sizeMode === "2x3"
 
     style: MatusConfig.backgroundWidgets.weather.card.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.weather.card
     backgroundColorRole: MatusConfig.backgroundWidgets.weather.card.backgroundColor
     accentColorRole: MatusConfig.backgroundWidgets.weather.card.accentColor
     implicitWidth: root.snapWidth3

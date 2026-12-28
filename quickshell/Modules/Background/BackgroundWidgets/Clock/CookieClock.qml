@@ -28,7 +28,7 @@ BackgroundWidgetRoot {
 
     readonly property color colSecondHand: Theming.secondary
 
-    readonly property color colDateContainer: root.isMaterial ? Theming.secondaryContainer : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.surfaceContainerHigh)
+    readonly property color colDateContainer: root.isMaterial ? Theming.secondaryContainer : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.surfaceContainerHigh)
 
     readonly property color colOnDateContainer: root.isMaterial ? Theming.secondaryContainerOn : Theming.surfaceOn
 
@@ -39,6 +39,7 @@ BackgroundWidgetRoot {
     readonly property int clockSecond: clock.date.getSeconds()
 
     style: MatusConfig.backgroundWidgets.clock.cookie.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.clock.cookie
     widgetScale: MatusConfig.backgroundWidgets.clock.cookie.scale ?? 1.0
     marginBaseX: root.implicitSize
 
@@ -152,6 +153,8 @@ BackgroundWidgetRoot {
                         return materialContainer
                     if (root.isBlur)
                         return blurContainer
+                    if (root.isLiquid)
+                        return liquidContainer
                     if (root.isWallpaper)
                         return wallpaperContainer
                     return null
@@ -434,6 +437,64 @@ BackgroundWidgetRoot {
                     screenWidth: root.screenWidth
                     screenHeight: root.screenHeight
                     visualScale: root.effectiveScale / root.renderScale
+                }
+            }
+        }
+    }
+
+    // Liquid Glass Preset: MatusLiquidGlass masked to cookie shape (rim disabled for non-rect silhouette)
+    Component {
+        id: liquidContainer
+
+        Item {
+            anchors.fill: parent
+
+            // Offscreen cookie shape mask
+            MaterialShape {
+                id: cookieLiquidMask
+
+                anchors.fill: parent
+                visible: false
+                layer.enabled: !root.surfaceHidden && root.visible
+                layer.smooth: true
+                shapeString: MatusConfig.backgroundWidgets.clock.cookie.shape
+                color: "black"
+            }
+
+            // Liquid Glass backdrop masked to cookie shape
+            Item {
+                anchors.fill: parent
+                layer.enabled: !root.surfaceHidden && root.visible
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: cookieLiquidMask
+                    maskSpreadAtMin: 1
+                    maskThresholdMin: 0.5
+                }
+
+                // Counter-rotated so wallpaper refraction stays aligned with the desktop
+                MatusLiquidGlass {
+                    readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale / root.renderScale)
+
+                    anchors.centerIn: parent
+                    width: Math.ceil(parent.width * 1.5)
+                    height: Math.ceil(parent.height * 1.5)
+                    rotation: -cookieContainer.ambientRotation
+                    radius: 0
+                    blur: root.liquidBlur
+                    tintOpacity: root.liquidTint
+                    bevel: root.liquidBevel
+                    depth: root.liquidDepth
+                    strength: root.liquidStrength
+                    dispersion: root.liquidDispersion
+                    bulge: root.liquidBulge
+                    adapt: root.liquidAdapt
+                    rimStrength: 0
+                    screenX: (root.visualCanvasX - (width - parent.width) / 2 * _scaleFactor) / _scaleFactor
+                    screenY: (root.visualCanvasY - (height - parent.height) / 2 * _scaleFactor) / _scaleFactor
+                    screenWidth: root.screenWidth / _scaleFactor
+                    screenHeight: root.screenHeight / _scaleFactor
                 }
             }
         }
@@ -793,14 +854,14 @@ BackgroundWidgetRoot {
                 MaterialShape {
                     anchors.fill: parent
                     shape: MaterialShape.Shape.Pentagon
-                    color: root.isMaterial ? Theming.tertiaryContainer : (root.isBlur ? Theming.withAlpha("#ffffff", 0.22) : Theming.withAlpha(Theming.primaryContainer, 0.85))
+                    color: root.isMaterial ? Theming.tertiaryContainer : ((root.isBlur || root.isLiquid) ? Theming.withAlpha("#ffffff", 0.22) : Theming.withAlpha(Theming.primaryContainer, 0.85))
                 }
 
                 // matus-text-keep: Titan One clock numeral (font.bold on display font).
                 Text {
                     anchors.centerIn: parent
                     text: Qt.formatDate(dateRoot.date, "d")
-                    color: root.isMaterial ? Theming.tertiaryContainerOn : (root.isBlur ? Theming.surfaceOn : Theming.primaryContainerOn)
+                    color: root.isMaterial ? Theming.tertiaryContainerOn : ((root.isBlur || root.isLiquid) ? Theming.surfaceOn : Theming.primaryContainerOn)
                     font.family: Theming.fontFamilyDisplay
                     font.pixelSize: 22 * root.renderScale
                     font.bold: true
@@ -821,14 +882,14 @@ BackgroundWidgetRoot {
                 MaterialShape {
                     anchors.fill: parent
                     shape: MaterialShape.Shape.Pill
-                    color: root.isMaterial ? Theming.secondaryContainer : (root.isBlur ? Theming.withAlpha("#ffffff", 0.16) : Theming.withAlpha(Theming.secondaryContainer, 0.85))
+                    color: root.isMaterial ? Theming.secondaryContainer : ((root.isBlur || root.isLiquid) ? Theming.withAlpha("#ffffff", 0.16) : Theming.withAlpha(Theming.secondaryContainer, 0.85))
                 }
 
                 // matus-text-keep: Titan One clock numeral (font.bold on display font).
                 Text {
                     anchors.centerIn: parent
                     text: Qt.formatDate(dateRoot.date, "MM")
-                    color: root.isMaterial ? Theming.secondaryContainerOn : (root.isBlur ? Theming.surfaceOn : Theming.secondaryContainerOn)
+                    color: root.isMaterial ? Theming.secondaryContainerOn : ((root.isBlur || root.isLiquid) ? Theming.surfaceOn : Theming.secondaryContainerOn)
                     font.family: Theming.fontFamilyDisplay
                     font.pixelSize: 20 * root.renderScale
                     font.bold: true

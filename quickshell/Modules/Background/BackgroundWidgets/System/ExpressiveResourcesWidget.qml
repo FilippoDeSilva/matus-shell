@@ -23,6 +23,7 @@ BackgroundWidgetRoot {
     property real _phase: 0
 
     style: MatusConfig.backgroundWidgets.expressiveResources.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.expressiveResources
     widgetScale: MatusConfig.backgroundWidgets.expressiveResources.scale ?? 1.0
 
     implicitWidth: shapeGrid.implicitWidth
@@ -121,6 +122,14 @@ BackgroundWidgetRoot {
         property real phaseOffset: 0
 
         style: root.style
+        liquidBlur: root.liquidBlur
+        liquidTint: root.liquidTint
+        liquidBevel: root.liquidBevel
+        liquidDepth: root.liquidDepth
+        liquidStrength: root.liquidStrength
+        liquidDispersion: root.liquidDispersion
+        liquidBulge: root.liquidBulge
+        liquidAdapt: root.liquidAdapt
         renderScale: root.renderScale
         effectiveScale: root.effectiveScale
         canvasX: root.visualCanvasX + x * root.effectiveScale

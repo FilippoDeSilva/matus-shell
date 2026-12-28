@@ -26,31 +26,54 @@ Item {
     property string style: "material"
     property string backgroundColorRole: "primaryContainer"
     property string accentColorRole: "primary"
+    property var styleConfig: null
 
     // Normalize legacy "glass" config values to "wallpaper"
     readonly property string normalizedStyle: MatusWidgetRegistry.normalizeWidgetStyle(root.style)
     readonly property bool isMaterial: root.normalizedStyle === "material"
     readonly property bool isBlur: root.normalizedStyle === "blur"
     readonly property bool isWallpaper: root.normalizedStyle === "wallpaper"
+    readonly property bool isLiquid: root.normalizedStyle === "liquid"
 
     readonly property real screenWidth: root.Window.window ? root.Window.window.width : Screen.width
     readonly property real screenHeight: root.Window.window ? root.Window.window.height : Screen.height
     readonly property string wallpaperSource: MatusWallpaperService.stillImageUrl
 
     // Consistent M3 background, ink, and accent tokens
-    readonly property color bgColor: Theming.roleColor(root.backgroundColorRole)
-    readonly property color bgColorOn: Theming.roleOnColor(root.backgroundColorRole)
+    readonly property color bgColor: (Theming.oledMode && root.isMaterial) ? Theming.surface : Theming.roleColor(root.backgroundColorRole)
+    readonly property color bgColorOn: (Theming.oledMode && root.isMaterial) ? Theming.surfaceOn : Theming.roleOnColor(root.backgroundColorRole)
     readonly property color accentColor: Theming.roleColor(root.accentColorRole)
     readonly property color accentColorOn: Theming.roleOnColor(root.accentColorRole)
     readonly property color onSurface: root.isMaterial ? root.bgColorOn : Theming.surfaceOn
     readonly property real dimOpacity: 0.65
 
-    // Global border override with explicit M3 border colour, thickness, and opacity
-    readonly property string _borderColorRole: MatusConfig.backgroundWidgets.borderColorRole || "primary"
-    readonly property bool showBorders: MatusConfig.backgroundWidgets.showBorders
-    readonly property real outerBorderWidth: MatusWidgetRegistry.resolveBorderWidth(root.showBorders, MatusConfig.backgroundWidgets.borderWidth)
-    readonly property real cardBorderWidth: root.showBorders ? 1 : 0
-    readonly property color cardBorderColor: MatusWidgetRegistry.resolveBorderColor(root._borderColorRole, MatusConfig.backgroundWidgets.borderOpacity)
+    // Per-widget border override (falls back to global backgroundWidgets defaults when styleConfig is null)
+    readonly property var _borderConfig: root.styleConfig ?? MatusConfig.backgroundWidgets
+    readonly property string _borderColorRole: root._borderConfig.borderColorRole || "primary"
+    readonly property bool showBorders: root._borderConfig.showBorders ?? false
+    readonly property real outerBorderWidth: root.isLiquid ? 0 : MatusWidgetRegistry.resolveBorderWidth(root.showBorders, root._borderConfig.borderWidth ?? 2)
+    readonly property real cardBorderWidth: (root.showBorders && !root.isLiquid) ? 1 : 0
+    readonly property color cardBorderColor: MatusWidgetRegistry.resolveBorderColor(root._borderColorRole, root._borderConfig.borderOpacity ?? 0.3)
+
+    // Per-widget Liquid Glass lens and specular rim tokens
+    readonly property var _liquidRecipe: Theming.resolveLiquidRecipe(root.styleConfig?.liquidGlassPreset || "liquid")
+    readonly property var _liquidRimRecipe: Theming.resolveLiquidRimRecipe(root.styleConfig?.liquidGlassRimStyle || "specular", root.styleConfig?.liquidGlassRimColor || "white", root.styleConfig?.liquidGlassRimWidth ?? 1, root.styleConfig?.liquidGlassRimStrength ?? 1.0, root.styleConfig?.liquidGlassRimEnabled ?? true, root._liquidRecipe.rim)
+    readonly property real liquidBlur: root._liquidRecipe.blur
+    readonly property real liquidTint: root._liquidRecipe.tint
+    readonly property real liquidBevel: root._liquidRecipe.bevel
+    readonly property real liquidDepth: root._liquidRecipe.depth
+    readonly property real liquidStrength: root._liquidRecipe.strength
+    readonly property real liquidDispersion: root._liquidRecipe.dispersion
+    readonly property real liquidBulge: root._liquidRecipe.bulge
+    readonly property real liquidAdapt: root._liquidRecipe.adapt
+    readonly property real liquidRim: root._liquidRimRecipe.rim
+    readonly property color liquidRimColor: root._liquidRimRecipe.rimColor
+    readonly property real liquidEdgeLine: root._liquidRimRecipe.edgeLine
+    readonly property real liquidEdgeLight: root._liquidRimRecipe.edgeLight
+    readonly property color liquidEdgeColor: root._liquidRimRecipe.edgeColor
+    readonly property real liquidEdgeLip: root._liquidRimRecipe.edgeLip
+    readonly property color liquidEdgeLipColor: root._liquidRimRecipe.edgeLipColor
+    readonly property real liquidEdgeWidth: root._liquidRimRecipe.edgeWidth
 
     // Global soft drop shadow tokens
     readonly property bool showShadows: MatusConfig.backgroundWidgets.showShadows
@@ -62,9 +85,9 @@ Item {
     readonly property real shadowBlurNormalized: MatusWidgetRegistry.widgetShadowBlurNormalized
 
     // Shared inner surface, chip, and divider tokens across presets
-    readonly property color surfaceCardFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
-    readonly property color surfaceCardHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.12) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
-    readonly property color surfaceChipFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.70))
+    readonly property color surfaceCardFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
+    readonly property color surfaceCardHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.12) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
+    readonly property color surfaceChipFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.70))
     readonly property color surfaceDivider: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.15) : Theming.withAlpha(root.onSurface, 0.12)
 
     property real widgetScale: 1.0

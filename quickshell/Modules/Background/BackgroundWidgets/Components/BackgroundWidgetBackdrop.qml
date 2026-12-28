@@ -6,7 +6,7 @@ import Quickshell.Widgets
 import qs.Core
 import qs.Components.Visual
 
-// Shared paint-only backdrop for styleable background widgets (material, wallpaper, blur)
+// Shared paint-only backdrop for styleable background widgets (material, wallpaper, blur, liquid)
 Item {
     id: root
 
@@ -27,7 +27,37 @@ Item {
     Loader {
         anchors.fill: parent
         active: root.visible
-        sourceComponent: root.widgetRoot.isMaterial ? materialBackdrop : (root.widgetRoot.isBlur ? blurBackdrop : (root.widgetRoot.isWallpaper ? wallpaperBackdrop : null))
+        sourceComponent: root.widgetRoot.isMaterial ? materialBackdrop : (root.widgetRoot.isLiquid ? liquidBackdrop : (root.widgetRoot.isBlur ? blurBackdrop : (root.widgetRoot.isWallpaper ? wallpaperBackdrop : null)))
+    }
+
+    // Liquid Glass: refracted pre-blurred wallpaper + specular rim (no flat Material border)
+    Component {
+        id: liquidBackdrop
+
+        MatusLiquidGlass {
+            anchors.fill: parent
+            radius: root.radius
+            screenX: root.widgetRoot.visualCanvasX + root.canvasOffsetX * root.widgetRoot.effectiveScale
+            screenY: root.widgetRoot.visualCanvasY + root.canvasOffsetY * root.widgetRoot.effectiveScale
+            screenWidth: root.widgetRoot.screenWidth
+            screenHeight: root.widgetRoot.screenHeight
+            blur: root.widgetRoot.liquidBlur
+            tintOpacity: root.widgetRoot.liquidTint
+            bevel: root.widgetRoot.liquidBevel
+            depth: root.widgetRoot.liquidDepth
+            strength: root.widgetRoot.liquidStrength
+            dispersion: root.widgetRoot.liquidDispersion
+            bulge: root.widgetRoot.liquidBulge
+            adapt: root.widgetRoot.liquidAdapt
+            rimStrength: root.widgetRoot.liquidRim
+            rimColor: root.widgetRoot.liquidRimColor
+            edgeLineStrength: root.widgetRoot.liquidEdgeLine
+            edgeLightStrength: root.widgetRoot.liquidEdgeLight
+            edgeLightColor: root.widgetRoot.liquidEdgeColor
+            edgeLipStrength: root.widgetRoot.liquidEdgeLip
+            edgeLipColor: root.widgetRoot.liquidEdgeLipColor
+            edgeWidth: root.widgetRoot.liquidEdgeWidth
+        }
     }
 
     // Material: flat M3 surface with zero blur/clipping FBOs

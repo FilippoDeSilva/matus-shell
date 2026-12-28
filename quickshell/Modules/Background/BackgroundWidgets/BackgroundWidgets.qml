@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.Core
 import qs.Services
+import qs.Components.Visual
 import qs.Modules.Background
 import qs.Modules.Background.EditMode as EditMode
 import qs.Modules.Background.BackgroundWidgets.Calendar as CalendarWidgets
@@ -39,6 +40,46 @@ Variants {
         readonly property bool _isEditScreen: isPrimary && MatusEditMode.monitor === modelData.name
         readonly property bool _editPresented: canvasWindow._isEditScreen && MatusEditMode.presented
         readonly property bool _shouldLoadWidgets: isPrimary && MatusOverlays.shellReady && MatusConfig.configLoaded && MatusConfig.backgroundWidgets.enabled && (!fullscreen || _editPresented)
+        readonly property var _liquidBlurMaxes: {
+            if (!canvasWindow._shouldLoadWidgets)
+                return []
+            const bw = MatusConfig.backgroundWidgets
+            const isLiquid = style => MatusWidgetRegistry.normalizeWidgetStyle(style) === "liquid"
+            const anyEnabled = group => group.v1x1?.enabled || group.v1x2?.enabled || group.v1x3?.enabled || group.v2x2?.enabled || group.v2x3?.enabled || group.compact?.enabled || group.times?.enabled || group.arc?.enabled || group.current?.enabled || group.details?.enabled || group.forecast?.enabled || group.hourly?.enabled || group.shape?.enabled || group.capsule?.enabled || group.card?.enabled
+            const resEnabled = group => group.enabled && (!group.freePositioning || group.showCpu || group.showRam || group.showGpu || group.showDisk || group.showBattery)
+            const seen = {}
+            const result = []
+            const add = (active, group) => {
+                if (!active || !isLiquid(group.style))
+                    return
+                const blurMax = Theming.resolveLiquidRecipe(group.liquidGlassPreset || "liquid").blur
+                if (!seen[blurMax]) {
+                    seen[blurMax] = true
+                    result.push(blurMax)
+                }
+            }
+            add(bw.clock.cookie.enabled, bw.clock.cookie)
+            add(bw.clock.shape.enabled, bw.clock.shape)
+            add(bw.clock.oval.enabled, bw.clock.oval)
+            add(bw.clock.stackedCard.enabled, bw.clock.stackedCard)
+            add(bw.clock.world.enabled, bw.clock.world)
+            add(anyEnabled(bw.weather.card), bw.weather.card)
+            add(bw.weather.pill.enabled, bw.weather.pill)
+            add(anyEnabled(bw.weather.sun), bw.weather.sun)
+            add(anyEnabled(bw.weather.widget), bw.weather.widget)
+            add(anyEnabled(bw.calendar), bw.calendar)
+            add(anyEnabled(bw.todo), bw.todo)
+            add(anyEnabled(bw.notes), bw.notes)
+            add(bw.timers.enabled, bw.timers)
+            add(resEnabled(bw.resources), bw.resources)
+            add(resEnabled(bw.expressiveResources), bw.expressiveResources)
+            add(anyEnabled(bw.usercard), bw.usercard)
+            add(anyEnabled(bw.media), bw.media)
+            result.sort((a, b) => a - b)
+            return result
+        }
+        readonly property bool _hasLiquidWidget: canvasWindow._liquidBlurMaxes.length > 0
+        readonly property string _wallpaperUrl: canvasWindow._hasLiquidWidget ? MatusWallpaperService.wallpaperUrlForScreen(canvasWindow.modelData) : ""
         readonly property var _editTransform: _editPresented ? MatusEditMode.currentTransform : ({
                 scale: 1.0,
                 x: 0.0,
@@ -98,6 +139,26 @@ Variants {
             onClicked: {
                 MatusEditMode.closeWidgetMenu()
                 MatusEditMode.clearSelection()
+            }
+        }
+
+        // Pooled pre-blurred wallpaper backdrops keyed by distinct active blurMax values
+        Repeater {
+            model: canvasWindow._wallpaperUrl !== "" ? canvasWindow._liquidBlurMaxes : []
+
+            delegate: MatusGlassSource {
+                id: pooledBackdrop
+
+                required property real modelData
+
+                active: canvasWindow._hasLiquidWidget && canvasWindow._wallpaperUrl !== ""
+                preblur: true
+                screen: canvasWindow.screen
+                wallpaperUrl: canvasWindow._wallpaperUrl
+                blurMax: pooledBackdrop.modelData
+
+                Component.onCompleted: MatusGlassBackdrops.register(canvasWindow.contentItem, pooledBackdrop, pooledBackdrop.modelData)
+                Component.onDestruction: MatusGlassBackdrops.unregister(canvasWindow.contentItem, pooledBackdrop, pooledBackdrop.modelData)
             }
         }
 

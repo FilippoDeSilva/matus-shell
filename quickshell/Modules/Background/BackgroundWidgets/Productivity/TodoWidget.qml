@@ -70,38 +70,38 @@ BackgroundWidgetRoot {
 
     readonly property color cardFillHover: root.surfaceCardHover
 
-    readonly property color cardFillDone: root.isMaterial ? root.cardFillIdle : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.05) : Theming.withAlpha(Theming.surfaceContainer, 0.35))
+    readonly property color cardFillDone: root.isMaterial ? root.cardFillIdle : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.05) : Theming.withAlpha(Theming.surfaceContainer, 0.35))
 
-    readonly property color cardFillDragging: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.20) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.28) : Theming.withAlpha(Theming.primaryContainer, 0.90))
+    readonly property color cardFillDragging: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.20) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.28) : Theming.withAlpha(Theming.primaryContainer, 0.90))
 
     readonly property bool dimDoneCard: root.isMaterial // material dims done tasks via opacity instead of a fill swap
 
     // Control washes
-    readonly property color washHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(root.onSurface, 0.12))
+    readonly property color washHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(root.onSurface, 0.12))
 
-    readonly property color chipIdle: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.10) : Theming.withAlpha(root.onSurface, 0.08)
+    readonly property color chipIdle: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.10) : Theming.withAlpha(root.onSurface, 0.08)
 
-    readonly property color chipHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.16) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(root.onSurface, 0.14))
+    readonly property color chipHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.16) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.20) : Theming.withAlpha(root.onSurface, 0.14))
 
-    readonly property color catHover: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color catHover: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.withAlpha(root.onSurface, 0.12)
 
     // Tracks & hero fills
-    readonly property color trackColor: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.15) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color trackColor: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.15) : Theming.withAlpha(root.onSurface, 0.12)
 
-    readonly property color heroPanelFill: root.isWallpaper ? Theming.withAlpha(Theming.surfaceContainerHigh, 0.45) : Theming.withAlpha(root.onSurface, root.isBlur ? 0.08 : 0.06)
+    readonly property color heroPanelFill: root.isWallpaper ? Theming.withAlpha(Theming.surfaceContainerHigh, 0.45) : Theming.withAlpha(root.onSurface, (root.isBlur || root.isLiquid) ? 0.08 : 0.06)
 
     readonly property color innerCardFill: root.surfaceCardFill
 
     // Small pills & interaction accents
-    readonly property color pillIdle: root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.14) : Theming.withAlpha(root.onSurface, 0.12)
+    readonly property color pillIdle: (root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.14) : Theming.withAlpha(root.onSurface, 0.12)
 
-    readonly property color pillActive: root.isMaterial ? Theming.primaryOn : Theming.withAlpha(Theming.shadow, root.isBlur ? 0.30 : 0.25)
+    readonly property color pillActive: root.isMaterial ? Theming.primaryOn : Theming.withAlpha(Theming.shadow, (root.isBlur || root.isLiquid) ? 0.30 : 0.25)
 
     readonly property color pillActiveText: root.isMaterial ? Theming.primary : Theming.primaryOn
 
-    readonly property color gripPressFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.20) : Theming.withAlpha(Theming.primary, root.isBlur ? 0.30 : 0.20)
+    readonly property color gripPressFill: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.20) : Theming.withAlpha(Theming.primary, (root.isBlur || root.isLiquid) ? 0.30 : 0.20)
 
-    readonly property color deleteHoverFill: root.isMaterial ? Theming.errorContainer : Theming.withAlpha(Theming.error, root.isBlur ? 0.30 : 0.20)
+    readonly property color deleteHoverFill: root.isMaterial ? Theming.errorContainer : Theming.withAlpha(Theming.error, (root.isBlur || root.isLiquid) ? 0.30 : 0.20)
 
     readonly property color deleteHoverIcon: root.isMaterial ? Theming.errorContainerOn : Theming.error
 
@@ -209,6 +209,7 @@ BackgroundWidgetRoot {
     }
 
     style: MatusConfig.backgroundWidgets.todo.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.todo
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth
@@ -666,7 +667,7 @@ BackgroundWidgetRoot {
         implicitHeight: 18
         implicitWidth: countText.implicitWidth + 10
         radius: height / 2
-        color: root.isBlur ? Theming.withAlpha("#ffffff", 0.16) : (root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : Theming.withAlpha(Theming.surfaceContainerHighest, 0.85))
+        color: (root.isBlur || root.isLiquid) ? Theming.withAlpha("#ffffff", 0.16) : (root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : Theming.withAlpha(Theming.surfaceContainerHighest, 0.85))
         border.width: root.cardBorderWidth
         border.color: root.cardBorderColor
 

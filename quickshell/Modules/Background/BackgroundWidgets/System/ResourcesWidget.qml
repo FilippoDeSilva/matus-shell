@@ -24,7 +24,7 @@ BackgroundWidgetRoot {
 
     readonly property real cornerRadius: 26
 
-    readonly property color warningCardBg: root.isMaterial ? Theming.errorContainer : (root.isBlur ? Theming.withAlpha(Theming.errorContainer, 0.35) : Theming.withAlpha(Theming.errorContainer, 0.45))
+    readonly property color warningCardBg: root.isMaterial ? Theming.errorContainer : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.errorContainer, 0.35) : Theming.withAlpha(Theming.errorContainer, 0.45))
 
     readonly property bool cpuWarning: MatusResourceService.cpuUsage >= MatusConfig.bar.widgets.monitors.cpuWarningThreshold || (MatusResourceService.cpuTemp >= MatusConfig.bar.widgets.monitors.tempWarningThreshold && MatusResourceService.cpuTemp > 0)
 
@@ -85,6 +85,8 @@ BackgroundWidgetRoot {
     }
 
     function cardBgFor(containerColor) {
+        if (root.isLiquid)
+            return "transparent"
         return root.isMaterial ? containerColor : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.12) : Theming.withAlpha(Theming.surfaceContainer, 0.85))
     }
 
@@ -101,6 +103,7 @@ BackgroundWidgetRoot {
     }
 
     style: MatusConfig.backgroundWidgets.resources.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.resources
     widgetScale: MatusConfig.backgroundWidgets.resources.scale ?? 1.0
 
     implicitWidth: root.cardType !== "" ? root.cardWidth : (contentLoader.item ? contentLoader.item.implicitWidth : root.cardWidth)
@@ -504,12 +507,47 @@ BackgroundWidgetRoot {
             }
         }
 
-        // Base container surface (respects global showBorders override with preset-matched border color)
+        // Liquid Glass mode: refractive wallpaper shader with specular rim
+        Loader {
+            active: root.isLiquid
+            anchors.fill: parent
+
+            sourceComponent: Component {
+                MatusLiquidGlass {
+                    readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale)
+
+                    anchors.fill: parent
+                    radius: card.cornerRadius
+                    blur: root.liquidBlur
+                    tintOpacity: root.liquidTint
+                    bevel: root.liquidBevel
+                    depth: root.liquidDepth
+                    strength: root.liquidStrength
+                    dispersion: root.liquidDispersion
+                    bulge: root.liquidBulge
+                    adapt: root.liquidAdapt
+                    rimStrength: root.liquidRim
+                    rimColor: root.liquidRimColor
+                    edgeLineStrength: root.liquidEdgeLine
+                    edgeLightStrength: root.liquidEdgeLight
+                    edgeLightColor: root.liquidEdgeColor
+                    edgeLipStrength: root.liquidEdgeLip
+                    edgeLipColor: root.liquidEdgeLipColor
+                    edgeWidth: root.liquidEdgeWidth
+                    screenX: (root.visualCanvasX + card.x * _scaleFactor) / _scaleFactor
+                    screenY: (root.visualCanvasY + card.y * _scaleFactor) / _scaleFactor
+                    screenWidth: root.screenWidth / _scaleFactor
+                    screenHeight: root.screenHeight / _scaleFactor
+                }
+            }
+        }
+
+        // Base container surface (respects global showBorders override; flat border off in Liquid Glass)
         Rectangle {
             anchors.fill: parent
             radius: card.cornerRadius
             color: card.activeCardBg
-            border.width: root.outerBorderWidth
+            border.width: root.isLiquid ? 0 : root.outerBorderWidth
             border.color: card.isWarning ? Theming.withAlpha(Theming.error, 0.55) : root.cardBorderColor
 
             Behavior on color {

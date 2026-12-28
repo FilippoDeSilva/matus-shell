@@ -60,7 +60,7 @@ BackgroundWidgetRoot {
         }
     }
 
-    readonly property bool _seekPrimaryContainer: root.isBlur || root.isWallpaper
+    readonly property bool _seekPrimaryContainer: root.isBlur || root.isLiquid || root.isWallpaper
     property real _widgetWidth: cellWidth3
     property real _widgetHeight: oneByThreeHeight
 
@@ -78,6 +78,7 @@ BackgroundWidgetRoot {
     }
 
     style: MatusConfig.backgroundWidgets.media.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.media
     implicitWidth: _widgetWidth
     implicitHeight: _widgetHeight
     width: implicitWidth

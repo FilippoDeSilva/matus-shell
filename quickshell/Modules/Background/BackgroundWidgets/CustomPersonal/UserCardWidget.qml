@@ -113,7 +113,7 @@ BackgroundWidgetRoot {
     // Shared surface & chip fills
     readonly property color chipFill: root.surfaceChipFill
 
-    readonly property color iconBtnBg: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.10) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
+    readonly property color iconBtnBg: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.10) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
 
     readonly property color iconBtnOn: root.onSurface
 
@@ -159,6 +159,7 @@ BackgroundWidgetRoot {
     }
 
     style: MatusConfig.backgroundWidgets.usercard.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.usercard
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth

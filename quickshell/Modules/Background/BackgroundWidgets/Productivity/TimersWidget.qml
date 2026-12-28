@@ -44,7 +44,7 @@ BackgroundWidgetRoot {
     readonly property color timerSubtitleColor: root.isMaterial ? root.timerContentOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacitySecondary)
 
     // Shared chip tokens
-    readonly property color chipFill: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
+    readonly property color chipFill: root.isMaterial ? Theming.withAlpha(Theming.primaryContainerOn, 0.15) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.16) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.60))
 
     readonly property color chipOn: root.isMaterial ? Theming.primaryContainerOn : Theming.surfaceOn
 
@@ -57,6 +57,7 @@ BackgroundWidgetRoot {
     property real widgetHeight: targetHeight
 
     style: MatusConfig.backgroundWidgets.timers.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.timers
     widgetScale: MatusConfig.backgroundWidgets.timers.scale ?? 1.0
 
     implicitWidth: widgetWidth

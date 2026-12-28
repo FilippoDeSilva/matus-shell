@@ -23,6 +23,7 @@ BackgroundWidgetRoot {
     readonly property bool _showEditButton: !MatusEditMode.active && (cardHover.hovered || editButton.hovered)
 
     style: MatusConfig.backgroundWidgets.clock.world.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.clock.world
     backgroundColorRole: MatusConfig.backgroundWidgets.clock.world.backgroundColor
     accentColorRole: MatusConfig.backgroundWidgets.clock.world.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.world.scale ?? 1.0

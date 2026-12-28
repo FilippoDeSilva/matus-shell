@@ -77,6 +77,7 @@ BackgroundWidgetRoot {
     }
 
     style: MatusConfig.backgroundWidgets.weather.sun.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.weather.sun
     backgroundColorRole: MatusConfig.backgroundWidgets.weather.sun.backgroundColor
     accentColorRole: MatusConfig.backgroundWidgets.weather.sun.accentColor
     implicitWidth: root.variant === "arc" ? 320 : root.cellWidth2

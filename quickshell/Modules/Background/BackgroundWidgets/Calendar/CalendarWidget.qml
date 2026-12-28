@@ -64,14 +64,14 @@ BackgroundWidgetRoot {
     readonly property color innerCardFill: root.surfaceCardFill
 
     // Washes & interactive controls
-    readonly property color controlWashIdle: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.14) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.65))
+    readonly property color controlWashIdle: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.08) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.14) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.65))
 
-    readonly property color controlWashHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.15) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.22) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.90))
+    readonly property color controlWashHover: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.15) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.22) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.90))
 
-    readonly property color controlWashPress: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.22) : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.30) : Theming.withAlpha(Theming.surfaceContainerHigh, 1.0))
+    readonly property color controlWashPress: root.isMaterial ? Theming.withAlpha(root.onSurface, 0.22) : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.30) : Theming.withAlpha(Theming.surfaceContainerHigh, 1.0))
 
     // Shared chip & tag tokens
-    readonly property color primaryChipFill: root.isMaterial ? Theming.primary : (root.isBlur ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
+    readonly property color primaryChipFill: root.isMaterial ? Theming.primary : ((root.isBlur || root.isLiquid) ? Theming.withAlpha(Theming.surfaceOn, 0.18) : Theming.withAlpha(Theming.surfaceContainerHigh, 0.85))
 
     readonly property color primaryChipOn: root.isMaterial ? Theming.primaryOn : root.onSurface
 
@@ -187,6 +187,7 @@ BackgroundWidgetRoot {
     }
 
     style: MatusConfig.backgroundWidgets.calendar.style || "material"
+    styleConfig: MatusConfig.backgroundWidgets.calendar
     implicitWidth: widgetWidth
     implicitHeight: widgetHeight
     width: implicitWidth

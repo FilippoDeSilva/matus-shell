@@ -15,6 +15,7 @@ BackgroundWidgetRoot {
     readonly property var cfg: MatusConfig.backgroundWidgets.weather.pill
 
     style: root.cfg.style || "material"
+    styleConfig: root.cfg
     backgroundColorRole: root.cfg.backgroundColor
     accentColorRole: root.cfg.accentColor
     widgetScale: MatusConfig.backgroundWidgets.weather.pill.scale ?? 1.0
@@ -40,7 +41,7 @@ BackgroundWidgetRoot {
     // Lazy-loaded style backdrops so Material allocates zero mask/blur FBOs
     Loader {
         anchors.fill: parent
-        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isWallpaper ? wallpaperBackdrop : null))
+        sourceComponent: root.isMaterial ? materialBackdrop : (root.isBlur ? blurBackdrop : (root.isLiquid ? liquidBackdrop : (root.isWallpaper ? wallpaperBackdrop : null)))
     }
 
     // Outer pill border overlay
@@ -82,6 +83,41 @@ BackgroundWidgetRoot {
                     screenWidth: root.screenWidth
                     screenHeight: root.screenHeight
                     visualScale: root.effectiveScale
+                }
+            }
+        }
+    }
+
+    // 2b. Liquid Glass Backdrop (masked to Material Pill shape, rim disabled)
+    Component {
+        id: liquidBackdrop
+
+        Item {
+            PillShapeMask {
+                id: pillShapeMask
+            }
+
+            MaskedPillSurface {
+                mask: pillShapeMask
+
+                MatusLiquidGlass {
+                    readonly property real _scaleFactor: Math.max(0.01, root.effectiveScale)
+
+                    anchors.fill: parent
+                    radius: 0
+                    blur: root.liquidBlur
+                    tintOpacity: root.liquidTint
+                    bevel: root.liquidBevel
+                    depth: root.liquidDepth
+                    strength: root.liquidStrength
+                    dispersion: root.liquidDispersion
+                    bulge: root.liquidBulge
+                    adapt: root.liquidAdapt
+                    rimStrength: 0
+                    screenX: root.visualCanvasX / _scaleFactor
+                    screenY: root.visualCanvasY / _scaleFactor
+                    screenWidth: root.screenWidth / _scaleFactor
+                    screenHeight: root.screenHeight / _scaleFactor
                 }
             }
         }
