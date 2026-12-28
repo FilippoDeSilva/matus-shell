@@ -145,7 +145,6 @@ Item {
             showTypeBadge: _isAnimated
             typeBadgeIcon: isBlocked ? "block" : (fileName.toLowerCase().endsWith(".gif") ? "animation" : "movie")
             typeBadgeError: isBlocked
-            showBrokenIcon: true
             tone: root.effTone
             onActivated: MatusWallpaperService.applyWallpaper(fileUrl, true)
         }

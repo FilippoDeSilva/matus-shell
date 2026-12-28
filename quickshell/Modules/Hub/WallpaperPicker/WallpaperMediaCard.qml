@@ -22,7 +22,6 @@ Item {
     property bool showTypeBadge: false
     property string typeBadgeIcon: "animation"
     property bool typeBadgeError: false
-    property bool showBrokenIcon: false
     property real cascadeT: 1.0
     property var tone: null
     readonly property var effTone: tone ?? QsWindow.window?.currentTone ?? HubRegistry.cardTone("style")
@@ -56,11 +55,13 @@ Item {
             }
         }
 
-        MaterialLoadingIndicator {
+        Loader {
             anchors.centerIn: parent
-            implicitSize: Math.min(thumb.width, thumb.height) - Theming.spacingMd
-            loading: root.showBrokenIcon ? thumbImage.status === Image.Loading : thumbImage.status !== Image.Ready
-            visible: loading
+            active: thumbImage.status !== Image.Ready
+            sourceComponent: MaterialLoadingIndicator {
+                implicitSize: Math.min(thumb.width, thumb.height) - Theming.spacingMd
+                loading: true
+            }
         }
 
         ClippingRectangle {
@@ -75,14 +76,6 @@ Item {
 
                 anchors.fill: parent
                 path: root.mediaPath
-            }
-
-            MatusIcon {
-                anchors.centerIn: parent
-                text: "broken_image"
-                color: root.effTone.onVariant
-                font.pixelSize: Theming.iconSizeLg
-                visible: root.showBrokenIcon && thumbImage.status === Image.Error
             }
 
             // Media type badge (GIF/video/scene)

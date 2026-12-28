@@ -276,7 +276,6 @@ Item {
                         isSelected: root._selectedWeId === _itemId
                         showTypeBadge: true
                         typeBadgeIcon: _itemType === "video" ? "movie" : "animation"
-                        showBrokenIcon: true
                         tone: root.effTone
                         onActivated: {
                             root._selectedWeId = _itemId
