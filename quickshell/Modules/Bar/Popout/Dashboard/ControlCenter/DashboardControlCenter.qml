@@ -62,6 +62,7 @@ Item {
         fadeOnOverflow: false
         scrollableTray: true
         translucentRecordingBg: true
+        showUsernameInCompact: true
         clampedHeight: root._clampedNaturalHeight
         blurProgress: dialogHost.openProgress
         onHeaderStyleSelected: style => MatusConfig.bar.dashboard.headerStyle = style

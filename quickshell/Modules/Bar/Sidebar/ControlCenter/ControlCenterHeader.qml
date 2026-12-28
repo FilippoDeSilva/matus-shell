@@ -19,6 +19,7 @@ Rectangle {
     property bool editMode: false
     property bool settingsOpen: false
     property bool enableBanner: true
+    property bool showUsernameInCompact: false
     property string headerStyle: MatusConfig.sidebar.headerStyle
 
     readonly property string effectiveStyle: root.enableBanner ? HeaderStyles.normalize(root.headerStyle) : "compact"
@@ -111,6 +112,7 @@ Rectangle {
             revealed: root.isOpen
             editMode: root.editMode
             settingsOpen: root.settingsOpen
+            showUsername: root.showUsernameInCompact
             greetingText: root.greetingText
             formattedUsername: root.formattedUsername
             uptimeString: MatusSystemService.uptimeString
@@ -605,6 +607,7 @@ Rectangle {
         required property bool revealed
         required property bool editMode
         required property bool settingsOpen
+        property bool showUsername: false
         required property string greetingText
         required property string formattedUsername
         required property string uptimeString
@@ -625,7 +628,7 @@ Rectangle {
             Rectangle {
                 id: compactIdentityPill
 
-                Layout.preferredWidth: compactAvatar.width + compactGreet.implicitWidth + Theming.spacingSm + Math.round(19 * Theming.paddingMultiplier)
+                Layout.preferredWidth: compactAvatar.width + compactGreetRow.implicitWidth + Theming.spacingSm + Math.round(19 * Theming.paddingMultiplier)
                 Layout.maximumWidth: Math.max(0, compactRow.width - compactActions.implicitWidth - Theming.spacingSm * 3)
                 implicitHeight: Math.round(42 * Theming.paddingMultiplier)
                 radius: height / 2
@@ -646,19 +649,37 @@ Rectangle {
 
                         size: Math.round(32 * Theming.paddingMultiplier)
                         ringWidth: 0
-                        shape: MaterialShape.Shape.Clover8Leaf
+                        shape: MaterialShape.Shape.Circle
                         editMode: compactFace.editMode
                     }
 
-                    MatusText {
-                        id: compactGreet
+                    RowLayout {
+                        id: compactGreetRow
 
                         Layout.fillWidth: true
-                        text: compactFace.greetingText.replace(/,$/, "")
-                        size: Theming.fontSizeNormal
-                        weight: MatusText.Weight.DemiBold
-                        color: Theming.surfaceOn
-                        elide: Text.ElideRight
+                        spacing: Math.round(4 * Theming.spacingMultiplier)
+
+                        MatusText {
+                            id: compactGreet
+
+                            text: compactFace.showUsername ? compactFace.greetingText : compactFace.greetingText.replace(/,$/, "")
+                            size: Theming.fontSizeNormal
+                            weight: MatusText.Weight.DemiBold
+                            color: Theming.surfaceOn
+                            elide: Text.ElideRight
+                        }
+
+                        MatusText {
+                            id: compactUsername
+
+                            Layout.fillWidth: true
+                            visible: compactFace.showUsername
+                            text: compactFace.formattedUsername
+                            size: Theming.fontSizeNormal
+                            weight: MatusText.Weight.DemiBold
+                            color: Theming.surfaceOn
+                            elide: Text.ElideRight
+                        }
                     }
                 }
             }
@@ -673,6 +694,63 @@ Rectangle {
 
             Item {
                 Layout.fillWidth: true
+            }
+
+            // Center device + uptime pill (shown only in wide island host)
+            Rectangle {
+                id: compactStatusPill
+
+                visible: compactFace.showUsername
+                implicitWidth: compactStatusRow.implicitWidth + Math.round(24 * Theming.paddingMultiplier)
+                implicitHeight: Math.round(36 * Theming.paddingMultiplier)
+                radius: height / 2
+                color: Theming.withAlpha(Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
+
+                transform: Translate {
+                    id: compactStatusSlide
+                }
+
+                RowLayout {
+                    id: compactStatusRow
+
+                    anchors.centerIn: parent
+                    spacing: Math.round(6 * Theming.spacingMultiplier)
+
+                    MatusText {
+                        text: MatusSystemService.hostname
+                        size: Theming.fontSizeSmall
+                        weight: MatusText.Weight.Medium
+                        color: Theming.surfaceOn
+                        elide: Text.ElideRight
+                    }
+
+                    MatusText {
+                        text: "•"
+                        size: Theming.fontSizeSmall
+                        color: Theming.surfaceVariantOn
+                    }
+
+                    MatusText {
+                        text: "Up " + compactFace.uptimeString
+                        size: Theming.fontSizeSmall
+                        color: Theming.surfaceVariantOn
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            RevealAnim {
+                target: compactStatusPill
+                trigger: compactFace.revealed && compactFace.showUsername
+                slide: compactStatusSlide
+                vertical: true
+                offset: Math.round(8 * Theming.spacingMultiplier)
+                delayBase: 165
+            }
+
+            Item {
+                Layout.fillWidth: true
+                visible: compactFace.showUsername
             }
 
             // Right action pill

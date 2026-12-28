@@ -24,6 +24,7 @@ Item {
     property bool fadeOnOverflow: false
     property bool scrollableTray: false
     property bool translucentRecordingBg: false
+    property bool showUsernameInCompact: false
     property real clampedHeight: -1
     property real blurProgress: 0
     property alias editMode: quickGrid.editMode
@@ -78,6 +79,7 @@ Item {
             isOpen: root.isOpen
             editMode: quickGrid.editMode
             settingsOpen: root.settingsOpen
+            showUsernameInCompact: root.showUsernameInCompact
             headerStyle: root.headerStyle
             onEditModeToggled: quickGrid.editMode = !quickGrid.editMode
             onDispatchAfterCloseRequested: fn => root.dispatchAfterCloseRequested(fn)
