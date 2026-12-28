@@ -265,6 +265,7 @@ Item {
             "Productivity": "checklist",
             "System": "memory",
             "Personal": "palette",
+            "Stickers": "auto_awesome",
             "Images": "image"
         }
         return icons[category] || ""
@@ -279,7 +280,8 @@ Item {
             "Media": "media.2x2",
             "Productivity": "todo.1x1",
             "System": "resources",
-            "Personal": "usercard.2x2"
+            "Personal": "usercard.2x2",
+            "Stickers": "sticker"
         }
         return reps[category] || ""
     }

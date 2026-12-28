@@ -474,6 +474,30 @@ Singleton {
         MatusLogger.log("Edit", "Added custom image (" + seed.shape + ")")
     }
 
+    // Always appends a new sticker entry.
+    function addSticker() {
+        var node = MatusConfig.backgroundWidgets.sticker
+        var seed = MatusWidgetRegistry.defaultArrayEntry("sticker")
+        if (!seed)
+            return
+        var prev = (node.stickers || []).slice()
+        var prevEnabled = node.enabled === true
+        var next = prev.concat([seed])
+        root.historyPush({
+            undo: () => {
+                node.stickers = prev
+                node.enabled = prevEnabled
+            },
+            redo: () => {
+                node.stickers = next
+                node.enabled = true
+            }
+        })
+        node.stickers = next
+        node.enabled = true
+        MatusLogger.log("Edit", "Added sticker")
+    }
+
     function _patchArrayItem(node, listKey, itemId, patch) {
         var arr = (node[listKey] || []).slice()
         for (var i = 0; i < arr.length; i++) {

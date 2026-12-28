@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import qs.Core
+import qs.Components.Animations
 import qs.Components.Visual
 import qs.Modules.Background.BackgroundWidgets.Components
 
@@ -12,8 +13,10 @@ BackgroundWidgetRoot {
 
     property string imagePath: ""
     property real widgetSize: 200
-    property int outlineWidth: 8
+    property int outlineWidth: 0
     property string glowColor: "white"
+    property real tilt: 0
+    property real widgetOpacity: 1.0
     property bool editMode: false
 
     readonly property bool _hasImage: root.imagePath !== ""
@@ -45,6 +48,20 @@ BackgroundWidgetRoot {
     MatusSupersampled {
         anchors.fill: parent
         renderScale: root.renderScale
+        opacity: root.widgetOpacity
+        rotation: root.tilt
+
+        Behavior on rotation {
+            MatusAnim {
+                type: MatusAnim.FastSpatial
+            }
+        }
+
+        Behavior on opacity {
+            MatusAnim {
+                type: MatusAnim.FastEffects
+            }
+        }
 
         Image {
             id: stickerImage
@@ -59,7 +76,7 @@ BackgroundWidgetRoot {
             sourceSize: Qt.size(Math.ceil(Math.max(1, width)), Math.ceil(Math.max(1, height)))
             visible: root._hasImage
 
-            // Only allocate FBO + run shadow shader when an image is actually present
+            // Only allocate FBO + run shadow shader when an image is present and outline glow is non-zero
             layer.enabled: root._hasImage && root.outlineWidth > 0
             layer.smooth: true
             layer.textureSize: Qt.size(Math.round(width), Math.round(height))

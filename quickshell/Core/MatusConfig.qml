@@ -1577,7 +1577,7 @@ Item {
                     property real scale: 1.0
                     property string path: ""
                     property int size: 200
-                    property int outlineWidth: 8
+                    property int outlineWidth: 0
                     property var stickers: []
                 }
             }

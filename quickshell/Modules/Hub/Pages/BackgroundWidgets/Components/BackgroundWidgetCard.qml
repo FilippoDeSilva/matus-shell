@@ -25,6 +25,8 @@ Rectangle {
     // Overrides the size footer (e.g. sticker pinned count in Hub)
     property string subtitle: ""
     property bool showSettingsButton: false
+    property bool multiAdd: false
+    property int count: 0
     property var tone: null
 
     // Hover/press nudge, settled cards only (animated via _hoverFactor under cascadeT)
@@ -93,7 +95,7 @@ Rectangle {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                MatusSoundService.playUi(card._added ? "ui-toggle-off" : "ui-toggle-on")
+                MatusSoundService.playUi(card.multiAdd ? "widget-select" : (card._added ? "ui-toggle-off" : "ui-toggle-on"))
                 card.toggleRequested()
             }
         }
@@ -161,14 +163,15 @@ Rectangle {
                     MatusChip {
                         Layout.alignment: Qt.AlignVCenter
                         size: MatusChip.Size.S
-                        showIcon: false
-                        text: card._added ? "Added" : "Add"
+                        showIcon: card.multiAdd
+                        iconName: "add"
+                        text: card.multiAdd ? (card.count > 0 ? "Add more" : "Add") : (card._added ? "Added" : "Add")
                         textAlignment: Text.AlignHCenter
-                        active: card._added
+                        active: card.multiAdd ? false : card._added
                         soundEnabled: false
                         tone: card.effTone
                         onClicked: {
-                            MatusSoundService.playUi(card._added ? "ui-toggle-off" : "ui-toggle-on")
+                            MatusSoundService.playUi(card.multiAdd ? "widget-select" : (card._added ? "ui-toggle-off" : "ui-toggle-on"))
                             card.toggleRequested()
                         }
                     }
@@ -179,8 +182,8 @@ Rectangle {
                         iconName: "tune"
                         buttonSize: Theming.iconCircleSize
                         iconSize: Theming.iconSizeSm
-                        bgColor: card._added ? (card.effTone ? card.effTone.acc : Theming.primary) : (card.effTone ? card.effTone.pill : Theming.surfaceContainerHighest)
-                        iconColor: card._added ? (card.effTone ? card.effTone.accOn : Theming.primaryOn) : (card.effTone ? card.effTone.on : Theming.surfaceOn)
+                        bgColor: (card.multiAdd ? card.count > 0 : card._added) ? (card.effTone ? card.effTone.acc : Theming.primary) : (card.effTone ? card.effTone.pill : Theming.surfaceContainerHighest)
+                        iconColor: (card.multiAdd ? card.count > 0 : card._added) ? (card.effTone ? card.effTone.accOn : Theming.primaryOn) : (card.effTone ? card.effTone.on : Theming.surfaceOn)
                         restShape: MaterialShape.Shape.Circle
                         morphShape: MaterialShape.Shape.Cookie9Sided
                         onClicked: card.settingsRequested()

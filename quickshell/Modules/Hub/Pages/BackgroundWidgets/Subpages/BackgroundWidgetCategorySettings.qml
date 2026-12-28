@@ -31,16 +31,28 @@ HubPageBase {
             model: MatusWidgetRegistry.entriesForCategory(root._category)
 
             delegate: BWComponents.BackgroundWidgetCard {
+                id: widgetCard
+
                 required property var modelData
 
-                entry: modelData
+                readonly property bool _isSticker: widgetCard.modelData.id === "sticker"
+                readonly property int _stickerCount: widgetCard._isSticker ? (MatusConfig.backgroundWidgets.sticker.stickers || []).length : 0
+
+                entry: widgetCard.modelData
                 catalog: previewCatalog
                 tone: root.tone
                 previewsLive: true
                 showSettingsButton: true
-                subtitle: modelData.id === "sticker" ? (((MatusConfig.backgroundWidgets.sticker.stickers || []).length > 0) ? (((MatusConfig.backgroundWidgets.sticker.stickers || []).length) + " pinned") : "") : ""
-                onToggleRequested: MatusWidgetRegistry.toggle(modelData.id)
-                onSettingsRequested: root.hubState.openSubPage(modelData.settingsRoute)
+                multiAdd: widgetCard._isSticker
+                count: widgetCard._stickerCount
+                subtitle: widgetCard._isSticker ? (widgetCard._stickerCount > 0 ? (widgetCard._stickerCount + " pinned") : "Tap to add") : ""
+                onToggleRequested: {
+                    if (widgetCard._isSticker)
+                        MatusWidgetRegistry.addSticker()
+                    else
+                        MatusWidgetRegistry.toggle(widgetCard.modelData.id)
+                }
+                onSettingsRequested: root.hubState.openSubPage(widgetCard.modelData.settingsRoute)
             }
         }
     }

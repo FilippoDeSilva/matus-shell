@@ -518,7 +518,7 @@ Singleton {
         {
             id: "sticker",
             name: "Stickers",
-            category: "Personal",
+            category: "Stickers",
             icon: "note",
             settingsRoute: "widgets/stickers",
             configPath: "sticker"
@@ -574,8 +574,10 @@ Singleton {
                 id: Date.now().toString(36) + "_" + Math.floor(Math.random() * 1e6).toString(36),
                 path: "",
                 size: 200,
-                outlineWidth: 8,
+                outlineWidth: 0,
                 glowColor: "white",
+                tilt: 0,
+                opacity: 1.0,
                 x: -1,
                 y: -1
             }
@@ -694,6 +696,16 @@ Singleton {
         node.images = (node.images || []).concat([seed])
         node.enabled = true
         MatusLogger.log("Set", "Custom image added (" + shape + ")")
+    }
+
+    function addSticker() {
+        var node = MatusConfig.backgroundWidgets.sticker
+        var seed = root.defaultArrayEntry("sticker")
+        if (!seed)
+            return
+        node.stickers = (node.stickers || []).concat([seed])
+        node.enabled = true
+        MatusLogger.log("Set", "Sticker added")
     }
 
     function styledWidgetNodes(): var {

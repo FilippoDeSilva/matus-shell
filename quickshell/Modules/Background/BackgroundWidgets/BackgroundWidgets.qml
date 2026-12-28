@@ -1527,8 +1527,10 @@ Variants {
                             widgetScale: stickerWrapper.widgetScale
                             imagePath: stickerWrapper.modelData.path || ""
                             widgetSize: stickerWrapper.modelData.size || 200
-                            outlineWidth: stickerWrapper.modelData.outlineWidth !== undefined ? stickerWrapper.modelData.outlineWidth : 8
+                            outlineWidth: stickerWrapper.modelData.outlineWidth !== undefined ? stickerWrapper.modelData.outlineWidth : 0
                             glowColor: stickerWrapper.modelData.glowColor || "white"
+                            tilt: stickerWrapper.modelData.tilt !== undefined ? stickerWrapper.modelData.tilt : 0
+                            widgetOpacity: stickerWrapper.modelData.opacity !== undefined ? stickerWrapper.modelData.opacity : 1.0
                             editMode: !gridCanvas.locked || MatusEditMode.active
                             onPathDropped: cleanPath => {
                                 gridCanvas.commitStickerEntry(stickerWrapper.modelData.id, {

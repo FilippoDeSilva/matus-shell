@@ -289,12 +289,18 @@ Item {
                                 required property var modelData
                                 required property int index
 
+                                readonly property bool _isSticker: modelData.id === "sticker"
+                                readonly property int _stickerCount: _isSticker ? (MatusConfig.backgroundWidgets.sticker.stickers || []).length : 0
+
                                 cascadeT: MatusMotion.cascadeT((1.0 - root._pageT) * root._openT, index, searchRepeater.count)
 
                                 entry: modelData
                                 catalog: widgetCatalog
                                 previewsLive: root.visible && root._pageT < 0.95
-                                onToggleRequested: MatusEditMode.toggleWidget(entry.id)
+                                multiAdd: _isSticker
+                                count: _stickerCount
+                                subtitle: _isSticker ? (_stickerCount > 0 ? (_stickerCount + " pinned") : "Tap to add") : ""
+                                onToggleRequested: _isSticker ? MatusEditMode.addSticker() : MatusEditMode.toggleWidget(entry.id)
                                 onSettingsRequested: root._openSettings(entry.id)
                             }
                         }
@@ -431,12 +437,18 @@ Item {
                                 required property var modelData
                                 required property int index
 
+                                readonly property bool _isSticker: modelData.id === "sticker"
+                                readonly property int _stickerCount: _isSticker ? (MatusConfig.backgroundWidgets.sticker.stickers || []).length : 0
+
                                 cascadeT: MatusMotion.cascadeT(root._pageT * root._openT, index, subRepeater.count)
 
                                 entry: modelData
                                 catalog: widgetCatalog
                                 previewsLive: root.visible && root._pageT > 0.05
-                                onToggleRequested: MatusEditMode.toggleWidget(entry.id)
+                                multiAdd: _isSticker
+                                count: _stickerCount
+                                subtitle: _isSticker ? (_stickerCount > 0 ? (_stickerCount + " pinned") : "Tap to add") : ""
+                                onToggleRequested: _isSticker ? MatusEditMode.addSticker() : MatusEditMode.toggleWidget(entry.id)
                                 onSettingsRequested: root._openSettings(entry.id)
                             }
                         }
