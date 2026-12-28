@@ -90,11 +90,6 @@ Singleton {
                     iconName: "access_time"
                 },
                 {
-                    slug: "widgets/poster-clock",
-                    title: "Poster clock",
-                    iconName: "format_bold"
-                },
-                {
                     slug: "widgets/shape-clock",
                     title: "Shape clock",
                     iconName: "cookie"
@@ -496,7 +491,6 @@ Singleton {
             "widgets/pixel-clock": compPixelClockSettings,
             "widgets/stacked-clock": compStackedClockSettings,
             "widgets/smooth-clock": compSmoothClockSettings,
-            "widgets/poster-clock": compPosterClockSettings,
             "widgets/shape-clock": compShapeClockSettings,
             "widgets/oval-clock": compOvalClockSettings,
             "widgets/stacked-card-clock": compStackedCardClockSettings,
@@ -842,12 +836,6 @@ Singleton {
         id: compSmoothClockSettings
 
         SmoothClockSettings {}
-    }
-
-    Component {
-        id: compPosterClockSettings
-
-        PosterClockSettings {}
     }
 
     Component {

@@ -12,7 +12,7 @@ USER_M3SHAPES_DIR := $(USER_LOCAL_DIR)/lib/qt6/qml/M3Shapes
 USER_M3SHAPES_LIB := $(USER_LOCAL_DIR)/lib/libm3shapes.so
 USER_M3SHAPES_CMAKE_DIR := $(USER_LOCAL_DIR)/lib/cmake/M3Shapes
 USER_M3SHAPES_INCLUDE_DIR := $(USER_LOCAL_DIR)/include/m3shapes
-BUNDLED_FONTS := GoogleSansFlex.ttf TitanOne-Regular.ttf LucidPoster.ttf
+BUNDLED_FONTS := GoogleSansFlex.ttf TitanOne-Regular.ttf
 
 all: build
 

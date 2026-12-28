@@ -1140,16 +1140,6 @@ Item {
                         property bool showDateAndWeather: true
                     }
 
-                    property JsonObject poster: JsonObject {
-                        property bool enabled: false
-                        property real x: -1
-                        property real y: -1
-                        property real scale: 1.0
-                        property bool showCard: true
-                        property string backgroundColor: "surface"
-                        property string textColor: "inverseSurface"
-                    }
-
                     property StyledWidgetConfig shape: StyledWidgetConfig {
                         property bool enabled: false
                         property real x: -1

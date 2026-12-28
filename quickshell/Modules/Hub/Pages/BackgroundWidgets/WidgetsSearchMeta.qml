@@ -556,26 +556,6 @@ Singleton {
             configKey: "backgroundWidgets.clock.smooth.showDateAndWeather"
         },
         {
-            route: "widgets/poster-clock",
-            section: "POSTER CLOCK",
-            title: "Poster clock",
-            subtitle: "Tall stacked bold hour and minute digits",
-            keywords: "poster clock enabled tall bold condensed stacked",
-            controlType: "toggle",
-            iconName: "format_bold",
-            configKey: "backgroundWidgets.clock.poster.enabled"
-        },
-        {
-            route: "widgets/poster-clock",
-            section: "POSTER CLOCK",
-            title: "Translucent card",
-            subtitle: "Show a subtle rounded backdrop behind the digits",
-            keywords: "poster clock card backdrop translucent",
-            controlType: "toggle",
-            iconName: "rounded_corner",
-            configKey: "backgroundWidgets.clock.poster.showCard"
-        },
-        {
             route: "widgets/shape-clock",
             section: "SHAPE CLOCK",
             title: "Shape clock",

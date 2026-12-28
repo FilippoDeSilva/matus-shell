@@ -38,13 +38,6 @@ Item {
     readonly property Component cSmoothClock: Component {
         ClockWidgets.SmoothClock {}
     }
-    readonly property Component cPosterClock: Component {
-        ClockWidgets.PosterClock {
-            backgroundColorRole: "surface"
-            textColorRole: "inverseSurface"
-            widgetScale: 1.0
-        }
-    }
     readonly property Component cShapeClock: Component {
         ClockWidgets.ShapeClock {
             style: "material"
@@ -336,11 +329,6 @@ Item {
         if (id === "clock.smooth")
             return {
                 comp: root.cSmoothClock,
-                props: ({})
-            }
-        if (id === "clock.poster")
-            return {
-                comp: root.cPosterClock,
                 props: ({})
             }
         if (id === "clock.shape")

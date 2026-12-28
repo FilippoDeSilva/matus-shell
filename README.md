@@ -25,7 +25,7 @@ Installs:
 
 - `/usr/bin/matus`: Go backend daemon and CLI
 - `/etc/xdg/quickshell/matus/`: Quickshell QML shell and compiled shaders (`qs -c matus`)
-- `/usr/share/fonts/matus/`: bundled `GoogleSansFlex`, `TitanOne`, and `LucidPoster` fonts
+- `/usr/share/fonts/matus/`: bundled `GoogleSansFlex` and `TitanOne` fonts
 
 </p>
 
@@ -162,7 +162,7 @@ make install
 
 - `~/.local/bin/matus` -> `<repo>/backend/bin/matus`
 - `~/.config/quickshell/matus` -> `<repo>/quickshell`
-- `~/.local/share/fonts/matus/{GoogleSansFlex.ttf,TitanOne-Regular.ttf,LucidPoster.ttf}` -> `<repo>/quickshell/assets/fonts/...`
+- `~/.local/share/fonts/matus/{GoogleSansFlex.ttf,TitanOne-Regular.ttf}` -> `<repo>/quickshell/assets/fonts/...`
 
 ### Update and uninstall (manual)
 

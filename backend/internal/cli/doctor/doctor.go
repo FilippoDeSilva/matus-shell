@@ -789,7 +789,6 @@ func checkFonts(section string, isNixOS bool) []doctorCheck {
 	checkFont("JetBrainsMono Nerd Font", false, "Install ttf-jetbrains-mono-nerd (Arch) or pkgs.nerd-fonts.jetbrains-mono (Nix) and run fc-cache -f")
 	checkFont("Noto Color Emoji", false, "Install noto-fonts-emoji (Arch) or pkgs.noto-fonts-color-emoji (Nix) and run fc-cache -f")
 	checkFont("Titan One", false, "Optional clock font — copy quickshell/assets/fonts/TitanOne-Regular.ttf to ~/.local/share/fonts/ and run fc-cache -f")
-	checkFont("Lucid Poster", false, "Optional clock font — copy quickshell/assets/fonts/LucidPoster.ttf to ~/.local/share/fonts/ and run fc-cache -f")
 	return checks
 }
 

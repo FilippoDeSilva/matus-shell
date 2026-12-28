@@ -148,14 +148,6 @@ Singleton {
             configPath: "clock.smooth"
         },
         {
-            id: "clock.poster",
-            name: "Poster Clock",
-            category: "Clocks",
-            icon: "format_bold",
-            settingsRoute: "widgets/poster-clock",
-            configPath: "clock.poster"
-        },
-        {
             id: "clock.shape",
             name: "Shape Clock",
             category: "Clocks",

@@ -330,22 +330,6 @@ Variants {
                     }
                 }
 
-                // Poster clock widget (dragable)
-                Loader {
-                    active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.clock.poster.enabled
-
-                    sourceComponent: BackgroundWidgetEntry {
-                        cfg: MatusConfig.backgroundWidgets.clock.poster
-                        settingsRoute: "widgets/poster-clock"
-                        logTag: "Poster clock"
-                        registryId: "clock.poster"
-                        defaultX: Math.round((canvasWindow.width - 200) / 2)
-                        defaultY: Math.round((canvasWindow.height - 248) / 2)
-
-                        ClockWidgets.PosterClock {}
-                    }
-                }
-
                 // Shape clock widget (dragable)
                 Loader {
                     active: canvasWindow._shouldLoadWidgets && MatusConfig.backgroundWidgets.clock.shape.enabled
