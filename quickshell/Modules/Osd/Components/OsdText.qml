@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.Core
 import qs.Components.Visual
 
@@ -12,15 +13,31 @@ Rectangle {
     property string text: ""
     property bool showIcon: true
     property bool showText: true
+    property bool chromeEnabled: true
 
     readonly property real _paddingHorizontal: Math.round(18 * Theming.paddingMultiplier)
 
     implicitWidth: contentRow.implicitWidth + root._paddingHorizontal * 2
     implicitHeight: Theming.barHeight
     radius: height / 2
-    color: Theming.shellSurface
-    border.width: Theming.shellBorderWidth
+    color: root.chromeEnabled && !Theming.liquidGlassActive ? Theming.shellSurface : "transparent"
+    border.width: root.chromeEnabled && !Theming.liquidGlassActive ? Theming.shellBorderWidth : 0
     border.color: Theming.shellBorderColor
+
+    MatusLiquidGlass {
+        anchors.fill: parent
+        visible: root.chromeEnabled && Theming.liquidGlassActive
+        radius: root.radius
+        screenX: (screenWidth - width) / 2
+        screenY: {
+            const win = root.QsWindow?.window
+            if (!win)
+                return root.y
+            if (win.anchors?.bottom && !win.anchors?.top)
+                return Math.max(0, screenHeight - (win.margins?.bottom ?? 0) - win.height + root.y)
+            return (win.margins?.top ?? 0) + root.y
+        }
+    }
 
     Row {
         id: contentRow

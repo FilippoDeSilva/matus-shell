@@ -880,6 +880,12 @@ Item {
         return "file://" + posterPathFor(path)
     }
 
+    function wallpaperUrlForScreen(screen) {
+        if (root.enabled && MatusConfig.wallpaper.enabled && MatusConfig.wallpaper.livePreview && root.previewPath.length > 0)
+            return root.posterUrlFor(root.previewPath)
+        return root.stillImageUrl
+    }
+
     // Recomputes stillImageUrl
     function refreshStillImageUrl(force) {
         var p = resolvedPath()

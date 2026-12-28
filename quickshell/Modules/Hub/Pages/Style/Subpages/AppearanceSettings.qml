@@ -13,8 +13,113 @@ import qs.Modules.Hub.Components
 HubPageBase {
     id: root
 
-    property string _selectedTransparencyPreset: ""
-
+    readonly property var surfaceStyleOptions: [
+        {
+            "label": "Material",
+            "value": "material",
+            "desc": "Tonal surface + compositor blur",
+            "icon": "layers",
+            "restShape": MaterialShape.Shape.Cookie4Sided,
+            "morphShape": MaterialShape.Shape.Cookie9Sided
+        },
+        {
+            "label": "Liquid Glass",
+            "value": "liquid",
+            "desc": "Refractive lens over wallpaper",
+            "icon": "water_drop",
+            "restShape": MaterialShape.Shape.Circle,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        }
+    ]
+    readonly property var liquidGlassPresets: [
+        {
+            "label": "Liquid Glass",
+            "value": "liquid",
+            "desc": "Balanced lens",
+            "icon": "water_drop",
+            "restShape": MaterialShape.Shape.Circle,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        },
+        {
+            "label": "Clear",
+            "value": "clear",
+            "desc": "Crisp refraction",
+            "icon": "lens_blur",
+            "restShape": MaterialShape.Shape.Cookie6Sided,
+            "morphShape": MaterialShape.Shape.Cookie9Sided
+        },
+        {
+            "label": "Soft",
+            "value": "soft",
+            "desc": "Dreamy diffusion",
+            "icon": "blur_on",
+            "restShape": MaterialShape.Shape.Cookie4Sided,
+            "morphShape": MaterialShape.Shape.Cookie12Sided
+        },
+        {
+            "label": "Frosted",
+            "value": "frosted",
+            "desc": "Matte glass",
+            "icon": "ac_unit",
+            "restShape": MaterialShape.Shape.Cookie9Sided,
+            "morphShape": MaterialShape.Shape.Sunny
+        },
+        {
+            "label": "Drop",
+            "value": "drop",
+            "desc": "Deep bevel",
+            "icon": "bubble_chart",
+            "restShape": MaterialShape.Shape.Cookie7Sided,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        }
+    ]
+    readonly property var liquidGlassRimStyles: [
+        {
+            "label": "Specular",
+            "value": "specular",
+            "desc": "Top-lit lip",
+            "fullDesc": "Top-lit reflection & glass lip",
+            "icon": "flare",
+            "restShape": MaterialShape.Shape.Circle,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        },
+        {
+            "label": "Hairline",
+            "value": "hairline",
+            "desc": "Even outline",
+            "fullDesc": "Even subtle glass outline",
+            "icon": "border_outer",
+            "restShape": MaterialShape.Shape.Cookie6Sided,
+            "morphShape": MaterialShape.Shape.Cookie9Sided
+        },
+        {
+            "label": "Soft glow",
+            "value": "soft",
+            "desc": "Gentle catch",
+            "fullDesc": "Gentle top edge catch",
+            "icon": "light_mode",
+            "restShape": MaterialShape.Shape.Cookie4Sided,
+            "morphShape": MaterialShape.Shape.Cookie12Sided
+        },
+        {
+            "label": "Crisp lens",
+            "value": "prism",
+            "desc": "Crystal bevel",
+            "fullDesc": "Pronounced cut-crystal bevel",
+            "icon": "diamond",
+            "restShape": MaterialShape.Shape.Cookie7Sided,
+            "morphShape": MaterialShape.Shape.SoftBurst
+        },
+        {
+            "label": "Matte edge",
+            "value": "frosted",
+            "desc": "Diffused rim",
+            "fullDesc": "Diffused frosted rim",
+            "icon": "blur_on",
+            "restShape": MaterialShape.Shape.Cookie9Sided,
+            "morphShape": MaterialShape.Shape.Sunny
+        }
+    ]
     readonly property var transparencyPresets: [
         {
             "label": "Frosted glass",
@@ -63,6 +168,20 @@ HubPageBase {
         return "custom"
     }
     readonly property bool isCustomTransparency: currentTransparencyPreset === "custom"
+    property string _selectedTransparencyPreset: ""
+    readonly property bool _isLiquidMode: Theming.liquidGlassActive
+
+    function applySurfaceStyle(style) {
+        if (style !== "material" && style !== "liquid")
+            return
+        MatusConfig.appearance.surfaceStyle = style
+        // Auto-nudge opaque inner layers down so cards don't appear solid over glass.
+        if (style === "liquid" && MatusConfig.appearance.layerTransparency >= 0.999) {
+            MatusConfig.appearance.layerTransparency = 0.35
+            MatusLogger.log("Set", "Auto-nudged layer transparency to 0.35 for Liquid Glass")
+        }
+        MatusLogger.log("Set", "Surface style: " + style)
+    }
 
     function applyTransparencyPreset(preset) {
         _selectedTransparencyPreset = preset
@@ -102,11 +221,13 @@ HubPageBase {
         HubToggleCard {
             Layout.fillWidth: true
             tone: root.tone
+            enabled: !root._isLiquidMode
+            opacity: root._isLiquidMode ? Theming.opacityDisabled : 1.0
             iconName: "blur_on"
             restShape: MaterialShape.Shape.Cookie9Sided
             morphShape: MaterialShape.Shape.Cookie12Sided
             title: "Background blur"
-            subtitle: "Blur shell surfaces (may reduce performance)"
+            subtitle: root._isLiquidMode ? "Bypassed while Liquid Glass is active" : "Blur shell surfaces (may reduce performance)"
             checked: MatusConfig.appearance.blurEnabled
             onToggled: function (checked) {
                 MatusConfig.appearance.blurEnabled = checked
@@ -260,17 +381,66 @@ HubPageBase {
         defaultValue: 23
     }
 
-    // Section 4: Transparency
+    // Section 4: Surface Style & Transparency
     HubSectionHeader {
         first: false
-        text: "Transparency"
+        text: root._isLiquidMode ? "Surface Style" : "Transparency"
     }
 
-    // Transparency Preset Chooser Grid
+    // Material vs Liquid Glass mode chooser
+    HubIllustratorCard {
+        id: surfaceStyleCard
+
+        Layout.fillWidth: true
+        tone: root.tone
+        showHeader: false
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: surfaceStyleCard.effTone
+            columns: 2
+            tileHeight: Math.round(96 * Theming.paddingMultiplier)
+            currentValue: MatusConfig.appearance.surfaceStyle
+            model: root.surfaceStyleOptions
+            useShapeIcon: true
+            onSelected: function (value) {
+                root.applySurfaceStyle(value)
+            }
+        }
+    }
+
+    // Liquid Glass Preset Chooser (visible only in Liquid Glass mode)
+    HubIllustratorCard {
+        id: liquidPresetCard
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode
+        tone: root.tone
+        icon: "water_drop"
+        title: "Liquid Glass preset"
+        subtitle: MatusConfig.appearance.oledMode ? "OLED mode overrides glass with pure black surfaces" : "Tune refraction depth, blur, and bevel sheen"
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: liquidPresetCard.effTone
+            columns: 5
+            tileHeight: Math.round(96 * Theming.paddingMultiplier)
+            currentValue: MatusConfig.appearance.liquidGlassPreset
+            model: root.liquidGlassPresets
+            useShapeIcon: true
+            onSelected: function (value) {
+                MatusConfig.appearance.liquidGlassPreset = value
+                MatusLogger.log("Set", "Liquid glass preset: " + value)
+            }
+        }
+    }
+
+    // Transparency Preset Chooser Grid (Material mode only)
     HubIllustratorCard {
         id: transparencyCard
 
         Layout.fillWidth: true
+        visible: !root._isLiquidMode
         tone: root.tone
         showHeader: false
 
@@ -288,13 +458,13 @@ HubPageBase {
         }
     }
 
-    // Custom slider rows only visible when "custom" option is active
+    // Custom slider rows only visible when "custom" option is active in Material mode
     MatusSliderRow {
         id: baseTransparencySlider
 
         connected: true
         Layout.fillWidth: true
-        visible: root.isCustomTransparency
+        visible: !root._isLiquidMode && root.isCustomTransparency
         title: "Base transparency"
         subtitle: "Status bar, launcher, and panel backgrounds"
         iconName: "dashboard"
@@ -323,9 +493,9 @@ HubPageBase {
 
         connected: true
         Layout.fillWidth: true
-        visible: root.isCustomTransparency
+        visible: root._isLiquidMode || root.isCustomTransparency
         title: "Layers transparency"
-        subtitle: "Pills, buttons, and row interface backgrounds"
+        subtitle: root._isLiquidMode ? "Inner cards, pills, and rows over Liquid Glass" : "Pills, buttons, and row interface backgrounds"
         iconName: "layers"
         mode: MatusSliderRow.Mode.Title
         revealActive: root.revealActive
@@ -336,24 +506,27 @@ HubPageBase {
         unit: "%"
         defaultValue: 100
         onSliderValueChanged: function (newValue) {
-            root._selectedTransparencyPreset = "custom"
+            if (!root._isLiquidMode)
+                root._selectedTransparencyPreset = "custom"
             MatusConfig.appearance.layerTransparency = Math.round(newValue) / 100
             MatusLogger.log("Set", "Layers transparency: " + MatusConfig.appearance.layerTransparency)
         }
         onResetClicked: {
-            root._selectedTransparencyPreset = "custom"
-            MatusConfig.appearance.layerTransparency = 1.0
+            if (!root._isLiquidMode)
+                root._selectedTransparencyPreset = "custom"
+            MatusConfig.appearance.layerTransparency = root._isLiquidMode ? 0.35 : 1.0
             MatusLogger.log("Set", "Layers transparency reset to " + MatusConfig.appearance.layerTransparency)
         }
     }
 
-    // Section 5: Surface Borders
+    // Section 5: Surface Borders / Liquid Glass Rim & Reflections
     HubSectionHeader {
         first: false
-        text: "Surface Borders"
+        text: root._isLiquidMode ? "Rim & Reflections" : "Surface Borders"
     }
 
     MatusToggleRow {
+        visible: !root._isLiquidMode
         configKey: "appearance.shellBorderEnabled"
         iconName: "border_outer"
         title: "Shell surface borders"
@@ -365,7 +538,7 @@ HubPageBase {
         id: borderWidthStepper
 
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
         title: "Border thickness"
         subtitle: "Outline stroke width on shell surfaces"
         iconName: "line_weight"
@@ -382,7 +555,7 @@ HubPageBase {
         id: borderOpacityStepper
 
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
         title: "Border opacity"
         subtitle: "Transparency of the shell surface outline"
         iconName: "opacity"
@@ -406,7 +579,7 @@ HubPageBase {
         id: borderColorCard
 
         Layout.fillWidth: true
-        visible: MatusConfig.appearance.shellBorderEnabled
+        visible: !root._isLiquidMode && MatusConfig.appearance.shellBorderEnabled
         tone: root.tone
         icon: "palette"
         title: "Border colour"
@@ -451,6 +624,146 @@ HubPageBase {
                             size: Theming.fontSizeSmallest
                             weight: MatusText.Weight.Medium
                             color: borderSwatchTile.active ? borderColorCard.effTone.accOn : borderColorCard.effTone.on
+
+                            Behavior on color {
+                                MatusColorAnim {
+                                    type: MatusAnim.FastEffects
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Liquid Glass Rim & Reflections controls
+    MatusToggleRow {
+        visible: root._isLiquidMode
+        configKey: "appearance.liquidGlassRimEnabled"
+        iconName: "flare"
+        title: "Glass rim & reflections"
+        subtitle: "Specular highlight, hairline edge, and bottom lip on Liquid Glass surfaces"
+        checked: MatusConfig.appearance.liquidGlassRimEnabled
+    }
+
+    HubIllustratorCard {
+        id: liquidRimStyleCard
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        tone: root.tone
+        icon: "auto_awesome"
+        title: "Rim style"
+        subtitle: root.liquidGlassRimStyles.find(style => style.value === MatusConfig.appearance.liquidGlassRimStyle)?.fullDesc ?? "Top-lit reflection & glass lip"
+
+        HubOptionGrid {
+            Layout.fillWidth: true
+            tone: liquidRimStyleCard.effTone
+            columns: 5
+            tileHeight: Math.round(96 * Theming.paddingMultiplier)
+            currentValue: MatusConfig.appearance.liquidGlassRimStyle
+            model: root.liquidGlassRimStyles
+            useShapeIcon: true
+            onSelected: function (value) {
+                MatusConfig.appearance.liquidGlassRimStyle = value
+                MatusLogger.log("Set", "Liquid glass rim style: " + value)
+            }
+        }
+    }
+
+    MatusStepperRow {
+        id: liquidRimWidthStepper
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        title: "Rim thickness"
+        subtitle: "Specular edge width on Liquid Glass surfaces"
+        iconName: "line_weight"
+        configKey: "appearance.liquidGlassRimWidth"
+        defaultValue: 1
+        value: Math.max(1, Math.min(3, Math.round(MatusConfig.appearance.liquidGlassRimWidth)))
+        from: 1
+        to: 3
+        stepSize: 1
+        suffix: " px"
+    }
+
+    MatusSliderRow {
+        id: liquidRimStrengthSlider
+
+        connected: true
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        title: "Reflection intensity"
+        subtitle: "Strength of the specular rim, hairline, and bottom lip"
+        iconName: "brightness_6"
+        mode: MatusSliderRow.Mode.Title
+        revealActive: root.revealActive
+        value: Math.round(MatusConfig.appearance.liquidGlassRimStrength * 100)
+        minValue: 0
+        maxValue: 200
+        unit: "%"
+        defaultValue: 100
+        onSliderValueChanged: function (newValue) {
+            MatusConfig.appearance.liquidGlassRimStrength = Math.round(newValue) / 100
+            MatusLogger.log("Set", "Liquid glass rim strength: " + MatusConfig.appearance.liquidGlassRimStrength)
+        }
+        onResetClicked: {
+            MatusConfig.appearance.liquidGlassRimStrength = 1.0
+            MatusLogger.log("Set", "Liquid glass rim strength reset to 1.0")
+        }
+    }
+
+    HubIllustratorCard {
+        id: liquidRimColorCard
+
+        Layout.fillWidth: true
+        visible: root._isLiquidMode && MatusConfig.appearance.liquidGlassRimEnabled
+        tone: root.tone
+        icon: "palette"
+        title: "Rim colour"
+        subtitle: Theming.liquidGlassRimColorRoles.find(role => role.role === MatusConfig.appearance.liquidGlassRimColor)?.label ?? "White"
+
+        // Swatch option grid — every role tile previews its resolved rim colour
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            columnSpacing: Math.round(10 * Theming.spacingMultiplier)
+            rowSpacing: Math.round(10 * Theming.spacingMultiplier)
+
+            Repeater {
+                model: Theming.liquidGlassRimColorRoles
+
+                delegate: GridTile {
+                    id: rimSwatchTile
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(84 * Theming.paddingMultiplier)
+                    tone: liquidRimColorCard.effTone
+                    active: MatusConfig.appearance.liquidGlassRimColor === modelData.role
+                    onClicked: {
+                        MatusConfig.appearance.liquidGlassRimColor = modelData.role
+                        MatusLogger.log("Set", "Liquid glass rim colour: " + modelData.role)
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: Math.round(4 * Theming.spacingMultiplier)
+
+                        MatusColorSwatch {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            colors: [Theming.resolveLiquidGlassRimColor(rimSwatchTile.modelData.role)]
+                        }
+
+                        MatusText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: rimSwatchTile.modelData.label
+                            size: Theming.fontSizeSmallest
+                            weight: MatusText.Weight.Medium
+                            color: rimSwatchTile.active ? liquidRimColorCard.effTone.accOn : liquidRimColorCard.effTone.on
 
                             Behavior on color {
                                 MatusColorAnim {
