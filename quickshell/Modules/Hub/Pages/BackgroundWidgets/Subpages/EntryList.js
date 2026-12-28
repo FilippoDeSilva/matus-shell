@@ -30,3 +30,10 @@ function removeEntry(entries, id) {
 function makeId(counter) {
     return Date.now().toString(36) + "_" + counter.toString(36)
 }
+
+function focusedItemId(selectedWidget, baseId) {
+    var prefix = baseId + ":"
+    if (selectedWidget && selectedWidget.indexOf(prefix) === 0)
+        return selectedWidget.slice(prefix.length)
+    return ""
+}
