@@ -25,7 +25,7 @@ Item {
     readonly property real occupiedShapeScale: 2 / 5
     readonly property real emptyShapeScale: 1 / 4
 
-    readonly property var funShapes: [MaterialShape.Shape.Slanted, MaterialShape.Shape.Arch, MaterialShape.Shape.Oval, MaterialShape.Shape.Pill, MaterialShape.Shape.Triangle, MaterialShape.Shape.Arrow, MaterialShape.Shape.Diamond, MaterialShape.Shape.Pentagon, MaterialShape.Shape.Gem, MaterialShape.Shape.VerySunny, MaterialShape.Shape.Sunny, MaterialShape.Shape.Cookie4Sided, MaterialShape.Shape.Cookie6Sided, MaterialShape.Shape.Cookie7Sided, MaterialShape.Shape.Cookie9Sided, MaterialShape.Shape.Cookie12Sided, MaterialShape.Shape.Clover4Leaf, MaterialShape.Shape.Clover8Leaf, MaterialShape.Shape.SoftBurst, MaterialShape.Shape.Ghostish]
+    readonly property var funShapes: [MaterialShape.Shape.Slanted, MaterialShape.Shape.Pill, MaterialShape.Shape.Triangle, MaterialShape.Shape.Arrow, MaterialShape.Shape.Diamond, MaterialShape.Shape.Pentagon, MaterialShape.Shape.Gem, MaterialShape.Shape.Sunny, MaterialShape.Shape.Cookie4Sided, MaterialShape.Shape.Cookie9Sided, MaterialShape.Shape.Clover4Leaf, MaterialShape.Shape.Burst, MaterialShape.Shape.Flower, MaterialShape.Shape.Bun, MaterialShape.Shape.ClamShell, MaterialShape.Shape.Heart, MaterialShape.Shape.Ghostish]
 
     readonly property string activeWsName: Hyprland.focusedWorkspace?.name ?? ""
     readonly property int activeWsNumber: {
@@ -48,6 +48,18 @@ Item {
     property real activeFollow: root.activeWsIndex
     property real hoverLead: root.hoverTargetIndex
     property real hoverFollow: root.hoverTargetIndex
+    property int _lastFunShapeIndex: -1
+
+    function nextFunShape() {
+        const count = root.funShapes.length
+        if (count <= 1)
+            return root.funShapes[0]
+        let idx = Math.floor(Math.random() * count)
+        if (idx === root._lastFunShapeIndex)
+            idx = (idx + 1) % count
+        root._lastFunShapeIndex = idx
+        return root.funShapes[idx]
+    }
 
     function pillX(lead, follow) {
         return row.x + Math.min(lead, follow) * (root.cellSize + root.cellSpacing)
@@ -219,7 +231,7 @@ Item {
 
         function applyShape() {
             if (isActive)
-                currentShape = root.funShapes[Math.floor(Math.random() * root.funShapes.length)]
+                currentShape = root.nextFunShape()
             else
                 currentShape = isOccupied ? MaterialShape.Shape.Square : MaterialShape.Shape.Circle
         }
