@@ -280,7 +280,7 @@ func (s *Service) handleEnsurePoster(client net.Conn, raw []byte) error {
 		return err
 	}
 	clean := cleanPath(req.Path)
-	if clean == "" {
+	if clean == "" || !IsAnimated(clean) {
 		return nil
 	}
 	s.srv.Go(func() {

@@ -968,7 +968,7 @@ Item {
 
     function ensurePoster(sourcePath, cap) {
         var clean = cleanPath(sourcePath)
-        if (!clean || isWallpaperEngine(clean))
+        if (!clean || isWallpaperEngine(clean) || !isAnimated(clean))
             return
         if (MatusDaemonService.isConnected)
             MatusDaemonService.send("ensure_poster", {

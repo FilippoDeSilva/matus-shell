@@ -17,7 +17,7 @@ Item {
 
     Component.onCompleted: {
         var p = MatusWallpaperService.resolvedPath()
-        if (p && p.length > 0)
+        if (p && p.length > 0 && MatusWallpaperService.isAnimated(p))
             MatusWallpaperService.ensurePoster(p, 0)
     }
 
