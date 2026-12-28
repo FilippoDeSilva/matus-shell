@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"matus/internal/logger"
@@ -31,8 +32,119 @@ type Service struct {
 	steamMu       sync.Mutex
 	steamInflight map[string]bool
 
+	// wall.list thumbnail index (cleanPath -> {thumb, thumbSM})
+	thumbMu        sync.RWMutex
+	thumbIndex     map[string]thumbEntry
+	thumbKeyToPath map[string]string
+
+	// Single-flight state for wall.list refreshes
+	refreshMu      sync.Mutex
+	refreshRunning bool
+	refreshAgain   bool
+	refreshWaiters []chan error
+	scanDoneSeq    atomic.Uint64
+
+	// Last synced library folders (avoids racing MatusConfig disk flush on sync)
+	syncedFoldersMu  sync.Mutex
+	syncedFolders    []string
+	syncedFoldersSet bool
+
+	// Coalescing skwd-wall-scan batch queue
+	scanMu       sync.Mutex
+	scanPending  map[string]struct{}
+	scanInFlight map[string]struct{}
+	scanTimer    *time.Timer
+	scanDebounce time.Duration
+	scanFn       func([]string) error
+
+	// Parallax index-only walld session with idle auto-unload
+	indexMu       sync.Mutex
+	indexSession  bool
+	indexIdleGen  uint64
+	indexTimer    *time.Timer
+	indexIdleWait time.Duration
+
 	ctx    context.Context
 	cancel context.CancelFunc
+}
+
+const defaultIndexIdleTimeout = 45 * time.Second
+
+func (s *Service) indexIdleDuration() time.Duration {
+	if s.indexIdleWait > 0 {
+		return s.indexIdleWait
+	}
+	return defaultIndexIdleTimeout
+}
+
+func (s *Service) startOrResetIndexSession() {
+	s.indexMu.Lock()
+	s.indexSession = true
+	s.indexIdleGen++
+	gen := s.indexIdleGen
+	if s.indexTimer != nil {
+		s.indexTimer.Stop()
+	}
+	s.indexTimer = time.AfterFunc(s.indexIdleDuration(), func() {
+		s.onIndexIdleTimeout(gen)
+	})
+	s.indexMu.Unlock()
+}
+
+func (s *Service) cancelIndexSession() {
+	s.indexMu.Lock()
+	s.indexSession = false
+	s.indexIdleGen++
+	if s.indexTimer != nil {
+		s.indexTimer.Stop()
+		s.indexTimer = nil
+	}
+	s.indexMu.Unlock()
+}
+
+func (s *Service) isIndexSessionActive() bool {
+	s.indexMu.Lock()
+	active := s.indexSession
+	s.indexMu.Unlock()
+	return active
+}
+
+func (s *Service) onIndexIdleTimeout(gen uint64) {
+	s.indexMu.Lock()
+	if gen != s.indexIdleGen || !s.indexSession {
+		s.indexMu.Unlock()
+		return
+	}
+	s.indexSession = false
+	s.indexTimer = nil
+	s.indexMu.Unlock()
+
+	if walldWantedByConfig() {
+		return
+	}
+	logger.Infof("SKWD", "Unloading index-only walld after idle timeout")
+	s.client.SetPaused(true)
+	s.supervisor.StopTemporarily()
+}
+
+// ensureWalldForIndex ensures walld is running for thumbnail indexing/scanning.
+// In parallax mode (walld not wanted for rendering), it starts/resets an
+// index-only session so Reconcile keeps walld alive with zero renderers until
+// the idle timer fires.
+func (s *Service) ensureWalldForIndex() bool {
+	if !walldWantedByConfig() {
+		s.startOrResetIndexSession()
+	}
+	if s.client.IsConnected() {
+		return true
+	}
+	if !s.supervisor.IsAvailable() {
+		return false
+	}
+	s.supervisor.Resume()
+	s.client.SetPaused(false)
+	_ = s.supervisor.EnsureRunning(false)
+	return s.waitConnected(walldBootTimeout)
 }
 
 // New creates and registers the skwd daemon service.
@@ -41,12 +153,14 @@ func New(srv *server.Server) *Service {
 	posterDir := defaultPosterDir()
 	_ = os.MkdirAll(posterDir, 0755)
 	s := &Service{
-		srv:        srv,
-		supervisor: NewSupervisor(),
-		posterDir:  posterDir,
-		quit:       make(chan struct{}),
-		ctx:        ctx,
-		cancel:     cancel,
+		srv:              srv,
+		supervisor:       NewSupervisor(),
+		posterDir:        posterDir,
+		quit:             make(chan struct{}),
+		syncedFolders:    LibraryFolders(),
+		syncedFoldersSet: true,
+		ctx:              ctx,
+		cancel:           cancel,
 	}
 
 	s.client = NewClient(
@@ -84,6 +198,8 @@ func New(srv *server.Server) *Service {
 // Close gracefully stops the client and supervisor.
 func (s *Service) Close() {
 	s.closeOnce.Do(func() {
+		s.stopScanTimer()
+		s.cancelIndexSession()
 		close(s.quit)
 		if s.cancel != nil {
 			s.cancel()
@@ -147,6 +263,10 @@ func (s *Service) handleWalldEvent(ev Event) {
 		s.srv.Broadcast("skwd_outputs_changed", ev.Data)
 	case "skwd.wall.playback":
 		s.srv.Broadcast("skwd_playback_changed", ev.Data)
+	case "skwd.wall.thumbnail_updated":
+		s.handleWalldThumbnailUpdated(ev.Data)
+	case "skwd.wall.scan_done":
+		s.handleWalldScanDone(ev.Data)
 	}
 }
 
@@ -162,6 +282,11 @@ func (s *Service) handleWalldStateChange(connected bool) {
 
 	if connected {
 		go s.Reconcile()
+		go func() {
+			if err := s.refreshThumbIndex(); err != nil {
+				logger.Debugf("SKWD", "Initial wall.list refresh failed: %v", err)
+			}
+		}()
 	}
 }
 
@@ -179,6 +304,8 @@ func (s *Service) registerHandlers() {
 	s.srv.RegisterHandler("skwd_we_inventory", s.handleWEInventory)
 	s.srv.RegisterHandler("skwd_we_subscribe", s.handleWESubscribe)
 	s.srv.RegisterHandler("skwd_we_unsubscribe", s.handleWEUnsubscribe)
+	s.srv.RegisterHandler("skwd_sync_folders", s.handleSyncFolders)
+	s.srv.RegisterHandler("skwd_thumb_index", s.handleThumbIndex)
 	s.srv.RegisterHandler("ensure_thumb", s.handleEnsureThumb)
 	s.srv.RegisterHandler("ensure_poster", s.handleEnsurePoster)
 }
@@ -528,6 +655,7 @@ func (s *Service) handleApply(client net.Conn, raw []byte) error {
 		s.lastApplyAt = time.Now()
 		s.lastApplyMu.Unlock()
 
+		s.cancelIndexSession()
 		s.supervisor.Resume()
 		s.client.SetPaused(false)
 
@@ -664,6 +792,13 @@ func (s *Service) handleStop(client net.Conn, raw []byte) error {
 func (s *Service) handleShutdown(client net.Conn, raw []byte) error {
 	reqID := server.RequestID(raw)
 	s.srv.Go(func() {
+		if s.isIndexSessionActive() {
+			logger.Debugf("SKWD", "Shutdown deferred: index-only session active")
+			_ = s.srv.ReplyWithID(client, reqID, "skwd_shutdown_reply", map[string]any{
+				"ok": true,
+			})
+			return
+		}
 		s.client.SetPaused(true)
 		s.supervisor.StopTemporarily()
 		logger.Infof("SKWD", "Walld unloaded by shell (VRAM reclaimed)")

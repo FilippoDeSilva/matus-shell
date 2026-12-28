@@ -4,16 +4,87 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
 
 	"matus/internal/logger"
+	"matus/internal/server"
 )
+
+const defaultScanDebounce = 100 * time.Millisecond
+
+var stillScanExts = map[string]bool{
+	".jpg":  true,
+	".jpeg": true,
+	".png":  true,
+	".webp": true,
+	".avif": true,
+}
+
+func isScannableMedia(name string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	return stillScanExts[ext] || animatedExts[ext]
+}
+
+func newlyAddedFolders(prev, next []string) []string {
+	existing := make(map[string]struct{}, len(prev))
+	for _, f := range prev {
+		if clean := cleanPath(f); clean != "" {
+			existing[clean] = struct{}{}
+		}
+	}
+	seen := make(map[string]struct{}, len(next))
+	var added []string
+	for _, f := range next {
+		clean := cleanPath(f)
+		if clean == "" {
+			continue
+		}
+		if _, ok := existing[clean]; ok {
+			continue
+		}
+		if _, ok := seen[clean]; ok {
+			continue
+		}
+		seen[clean] = struct{}{}
+		added = append(added, clean)
+	}
+	return added
+}
+
+func collectMediaFiles(folders []string) []string {
+	seen := make(map[string]struct{})
+	var files []string
+	for _, folder := range folders {
+		_ = filepath.WalkDir(folder, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			if !isScannableMedia(d.Name()) {
+				return nil
+			}
+			clean := cleanPath(p)
+			if clean == "" {
+				return nil
+			}
+			if _, ok := seen[clean]; ok {
+				return nil
+			}
+			seen[clean] = struct{}{}
+			files = append(files, clean)
+			return nil
+		})
+	}
+	sort.Strings(files)
+	return files
+}
 
 var scanSeq atomic.Uint64
 
@@ -172,17 +243,311 @@ func defaultPosterDir() string {
 	return filepath.Join(cacheBase, "matushell", "wallposters")
 }
 
-// waitThumbSM polls for the skwd thumbs-sm file after a delta scan — the
-// scan CLI only waits for the request to be accepted, not for frames.
-func waitThumbSM(clean string) bool {
+type thumbEntry struct {
+	thumb   string
+	thumbSM string
+}
+
+type wallListItem struct {
+	Key       string `json:"key"`
+	Path      string `json:"path"`
+	VideoFile string `json:"video_file"`
+	Thumb     string `json:"thumb"`
+	ThumbSM   string `json:"thumb_sm"`
+}
+
+func (it wallListItem) resolvedPath() string {
+	if clean := cleanPath(it.Path); clean != "" {
+		return clean
+	}
+	if clean := cleanPath(it.VideoFile); clean != "" {
+		return clean
+	}
+	if idx := strings.IndexByte(it.Key, ':'); idx != -1 {
+		rest := it.Key[idx+1:]
+		if filepath.IsAbs(rest) {
+			return cleanPath(rest)
+		}
+	}
+	return ""
+}
+
+func parseWallList(raw json.RawMessage) ([]wallListItem, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return nil, nil
+	}
+	if strings.HasPrefix(trimmed, "[") {
+		var items []wallListItem
+		if err := json.Unmarshal(raw, &items); err != nil {
+			return nil, err
+		}
+		return items, nil
+	}
+	var wrapper struct {
+		Wallpapers []wallListItem `json:"wallpapers"`
+		Items      []wallListItem `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &wrapper); err != nil {
+		return nil, err
+	}
+	if len(wrapper.Wallpapers) > 0 {
+		return wrapper.Wallpapers, nil
+	}
+	return wrapper.Items, nil
+}
+
+func (s *Service) lookupThumb(clean string) (thumbEntry, bool) {
+	s.thumbMu.RLock()
+	entry, ok := s.thumbIndex[clean]
+	s.thumbMu.RUnlock()
+	return entry, ok
+}
+
+func (s *Service) lookupThumbOnDisk(clean string) (thumb, thumbSM string) {
+	entry, ok := s.lookupThumb(clean)
+	if !ok {
+		return "", ""
+	}
+	if entry.thumb != "" && FileNonEmpty(entry.thumb) {
+		thumb = entry.thumb
+	}
+	if entry.thumbSM != "" && FileNonEmpty(entry.thumbSM) {
+		thumbSM = entry.thumbSM
+	}
+	return thumb, thumbSM
+}
+
+func (s *Service) snapshotThumbs() map[string]string {
+	s.thumbMu.RLock()
+	out := make(map[string]string, len(s.thumbIndex))
+	for path, entry := range s.thumbIndex {
+		if entry.thumb != "" {
+			out[path] = entry.thumb
+		} else if entry.thumbSM != "" {
+			out[path] = entry.thumbSM
+		}
+	}
+	s.thumbMu.RUnlock()
+	return out
+}
+
+func (s *Service) broadcastThumbReady(clean, thumb, thumbSM string) {
+	if s.srv == nil || clean == "" {
+		return
+	}
+	payload := map[string]any{"path": clean}
+	if thumb != "" {
+		payload["thumb"] = thumb
+	}
+	if thumbSM != "" {
+		payload["thumb_sm"] = thumbSM
+	}
+	s.srv.Broadcast("thumb_ready", payload)
+}
+
+func (s *Service) hasScanInFlight() bool {
+	s.scanMu.Lock()
+	inFlight := len(s.scanInFlight) > 0
+	s.scanMu.Unlock()
+	return inFlight
+}
+
+func (s *Service) handleWalldScanDone(raw json.RawMessage) {
+	s.scanDoneSeq.Add(1)
+	var ev struct {
+		Count *int `json:"count"`
+	}
+	_ = json.Unmarshal(raw, &ev)
+	if ev.Count != nil && *ev.Count <= 0 && !s.hasScanInFlight() {
+		return
+	}
+	go func() {
+		if err := s.refreshThumbIndex(); err != nil {
+			logger.Debugf("SKWD", "scan_done wall.list refresh failed: %v", err)
+		}
+	}()
+}
+
+// refreshThumbIndex performs a single-flight wall.list refresh. Concurrent
+// callers coalesce into at most one follow-up pass instead of issuing N
+// parallel wall.list RPCs.
+func (s *Service) refreshThumbIndex() error {
+	if s.client == nil || !s.client.IsConnected() {
+		return ErrNotConnected
+	}
+
+	waitCh := make(chan error, 1)
+	s.refreshMu.Lock()
+	if s.refreshRunning {
+		s.refreshAgain = true
+		s.refreshWaiters = append(s.refreshWaiters, waitCh)
+		s.refreshMu.Unlock()
+		return <-waitCh
+	}
+	s.refreshRunning = true
+	s.refreshWaiters = append(s.refreshWaiters, waitCh)
+	s.refreshMu.Unlock()
+
+	var lastErr error
+	for {
+		lastErr = s.doRefreshThumbIndex()
+
+		s.refreshMu.Lock()
+		if s.refreshAgain {
+			s.refreshAgain = false
+			s.refreshMu.Unlock()
+			continue
+		}
+		waiters := s.refreshWaiters
+		s.refreshWaiters = nil
+		s.refreshRunning = false
+		s.refreshMu.Unlock()
+
+		for _, ch := range waiters {
+			ch <- lastErr
+			close(ch)
+		}
+		return lastErr
+	}
+}
+
+func (s *Service) doRefreshThumbIndex() error {
+	if s.client == nil || !s.client.IsConnected() {
+		return ErrNotConnected
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	raw, err := s.client.Call(ctx, "wall.list", map[string]any{})
+	if err != nil {
+		return err
+	}
+	items, err := parseWallList(raw)
+	if err != nil {
+		return err
+	}
+
+	newIndex := make(map[string]thumbEntry, len(items))
+	newKeys := make(map[string]string, len(items))
+	for _, it := range items {
+		clean := it.resolvedPath()
+		if clean == "" {
+			continue
+		}
+		if it.Key != "" {
+			newKeys[it.Key] = clean
+		}
+		t := cleanPath(it.Thumb)
+		tsm := cleanPath(it.ThumbSM)
+		if t != "" || tsm != "" {
+			newIndex[clean] = thumbEntry{thumb: t, thumbSM: tsm}
+		}
+	}
+
+	s.thumbMu.Lock()
+	prevIndex := s.thumbIndex
+	s.thumbIndex = newIndex
+	s.thumbKeyToPath = newKeys
+	s.thumbMu.Unlock()
+
+	for path, entry := range newIndex {
+		prev, existed := prevIndex[path]
+		if !existed || prev.thumb != entry.thumb || prev.thumbSM != entry.thumbSM {
+			s.broadcastThumbReady(path, entry.thumb, entry.thumbSM)
+		}
+	}
+
+	if s.srv != nil {
+		s.srv.Broadcast("skwd_thumb_index", map[string]any{"thumbs": s.snapshotThumbs()})
+	}
+	return nil
+}
+
+func (s *Service) handleWalldThumbnailUpdated(raw json.RawMessage) {
+	var ev struct {
+		Key   string `json:"key"`
+		Thumb string `json:"thumb"`
+	}
+	if err := json.Unmarshal(raw, &ev); err != nil {
+		return
+	}
+	thumb := cleanPath(ev.Thumb)
+
+	var clean string
+	var entry thumbEntry
+	var found bool
+	if ev.Key != "" {
+		s.thumbMu.Lock()
+		if p, ok := s.thumbKeyToPath[ev.Key]; ok && p != "" {
+			clean = p
+			entry = s.thumbIndex[clean]
+			if thumb != "" {
+				entry.thumb = thumb
+				if s.thumbIndex == nil {
+					s.thumbIndex = make(map[string]thumbEntry)
+				}
+				s.thumbIndex[clean] = entry
+			}
+			found = true
+		}
+		s.thumbMu.Unlock()
+	}
+
+	if found && (entry.thumb != "" || entry.thumbSM != "") {
+		s.broadcastThumbReady(clean, entry.thumb, entry.thumbSM)
+		return
+	}
+	go func() {
+		if err := s.refreshThumbIndex(); err != nil {
+			logger.Debugf("SKWD", "thumbnail_updated wall.list refresh failed: %v", err)
+		}
+	}()
+}
+
+// ResolveThumbSM returns the 240 thumb path when it exists on disk,
+// consulting the wall.list index before falling back to relative-path naming.
+func (s *Service) ResolveThumbSM(path string) string {
+	clean := cleanPath(path)
+	if clean == "" {
+		return ""
+	}
+	if _, thumbSM := s.lookupThumbOnDisk(clean); thumbSM != "" {
+		return thumbSM
+	}
+	return ResolveThumbSM(clean)
+}
+
+// waitThumbForIndex polls for a usable thumbnail (from wall.list index or
+// legacy relative-path naming) after triggering a delta scan.
+func (s *Service) waitThumbForIndex(clean string) (thumb, thumbSM string) {
 	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		if ResolveThumbSM(clean) != "" {
-			return true
+	lastRefresh := time.Time{}
+	for {
+		if t, tsm := s.lookupThumbOnDisk(clean); t != "" || tsm != "" {
+			return t, tsm
+		}
+		legacyThumb, legacyThumbSM, _ := ResolveThumbPaths(clean)
+		if legacyThumb != "" && FileNonEmpty(legacyThumb) {
+			thumb = legacyThumb
+		}
+		if legacyThumbSM != "" && FileNonEmpty(legacyThumbSM) {
+			thumbSM = legacyThumbSM
+		}
+		if thumb != "" || thumbSM != "" {
+			return thumb, thumbSM
+		}
+		if time.Now().After(deadline) {
+			return "", ""
+		}
+		if s.client != nil && s.client.IsConnected() && time.Since(lastRefresh) >= 400*time.Millisecond {
+			lastRefresh = time.Now()
+			_ = s.refreshThumbIndex()
+			if t, tsm := s.lookupThumbOnDisk(clean); t != "" || tsm != "" {
+				return t, tsm
+			}
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return ResolveThumbSM(clean) != ""
 }
 
 // ensureAnimatedSource guarantees a skwd thumbs-sm frame exists for animated
@@ -191,12 +556,12 @@ func waitThumbSM(clean string) bool {
 // scan times out), fall back to the local poster frame (ffmpeg frame 0) so
 // the parallax path — which never runs walld — keeps working.
 func (s *Service) ensureAnimatedSource(clean string) bool {
-	if !IsAnimated(clean) || ResolveThumbSM(clean) != "" {
+	if !IsAnimated(clean) || s.ResolveThumbSM(clean) != "" {
 		return true
 	}
 	if err := TriggerScanForPaths([]string{clean}); err != nil {
 		logger.Warnf("SKWD", "walld scan unavailable for %s, falling back to local poster: %v", clean, err)
-	} else if waitThumbSM(clean) {
+	} else if _, tsm := s.waitThumbForIndex(clean); tsm != "" {
 		return true
 	}
 	poster, err := GeneratePoster(s.posterDir, clean, 0)
@@ -220,7 +585,7 @@ func (s *Service) ResolveImage(wpPath string) string {
 	if !s.ensureAnimatedSource(clean) {
 		return ""
 	}
-	if thumb := ResolveThumbSM(clean); thumb != "" {
+	if thumb := s.ResolveThumbSM(clean); thumb != "" {
 		return thumb
 	}
 	if IsAnimated(clean) {
@@ -234,8 +599,229 @@ func (s *Service) ResolveImage(wpPath string) string {
 	return clean
 }
 
-// handleEnsureThumb triggers a skwd delta scan and broadcasts thumb_ready once
-// the 240px thumbs-sm frame is confirmed on disk.
+func (s *Service) swapSyncedFolders(next []string) []string {
+	s.syncedFoldersMu.Lock()
+	defer s.syncedFoldersMu.Unlock()
+	var prev []string
+	if s.syncedFoldersSet {
+		prev = s.syncedFolders
+	} else {
+		prev = LibraryFolders()
+	}
+	s.syncedFolders = append([]string(nil), next...)
+	s.syncedFoldersSet = true
+	return prev
+}
+
+func (s *Service) refreshConnectedIndex(logLabel string) {
+	if s.client == nil || !s.client.IsConnected() {
+		return
+	}
+	if !walldWantedByConfig() {
+		s.startOrResetIndexSession()
+	}
+	if err := s.refreshThumbIndex(); err != nil {
+		logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+	}
+}
+
+func (s *Service) broadcastLegacyThumb(clean string) bool {
+	legacyThumb, legacyThumbSM, _ := ResolveThumbPaths(clean)
+	if legacyThumbSM == "" || !FileNonEmpty(legacyThumbSM) {
+		return false
+	}
+	t := ""
+	if legacyThumb != "" && FileNonEmpty(legacyThumb) {
+		t = legacyThumb
+	}
+	s.broadcastThumbReady(clean, t, legacyThumbSM)
+	return true
+}
+
+func (s *Service) runScanAndRefresh(paths []string, logLabel string, trackInFlight bool) error {
+	if trackInFlight {
+		s.scanMu.Lock()
+		if s.scanInFlight == nil {
+			s.scanInFlight = make(map[string]struct{})
+		}
+		for _, p := range paths {
+			s.scanInFlight[p] = struct{}{}
+		}
+		s.scanMu.Unlock()
+		defer func() {
+			s.scanMu.Lock()
+			for _, p := range paths {
+				delete(s.scanInFlight, p)
+			}
+			s.scanMu.Unlock()
+		}()
+	}
+
+	if s.quit != nil {
+		select {
+		case <-s.quit:
+			return context.Canceled
+		default:
+		}
+	}
+
+	if s.client != nil && s.supervisor != nil {
+		s.ensureWalldForIndex()
+	}
+	seqBefore := s.scanDoneSeq.Load()
+	if err := s.runScan(paths); err != nil {
+		logger.Warnf("SKWD", "%s failed (%d paths): %v", logLabel, len(paths), err)
+		return err
+	}
+	if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
+		if err := s.refreshThumbIndex(); err != nil {
+			logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+		}
+	}
+	return nil
+}
+
+// handleSyncFolders immediately writes library.folders to skwd-wall-v2/config.json
+// without waiting for QML's debounced config write, proactively scans newly
+// added folders, and refreshes wall.list if walld is connected.
+func (s *Service) handleSyncFolders(client net.Conn, raw []byte) error {
+	rawCopy := append([]byte(nil), raw...)
+	reqID := server.RequestID(raw)
+	s.srv.Go(func() {
+		var req struct {
+			Folders []string `json:"folders"`
+		}
+		_ = json.Unmarshal(rawCopy, &req)
+		prevFolders := s.swapSyncedFolders(req.Folders)
+		ensureSkwdConfig(s.supervisor.batteryMode(), req.Folders)
+
+		if len(req.Folders) > 0 {
+			if added := newlyAddedFolders(prevFolders, req.Folders); len(added) > 0 {
+				if files := collectMediaFiles(added); len(files) > 0 {
+					s.srv.Go(func() {
+						_ = s.runScanAndRefresh(files, "proactive folder scan", true)
+					})
+				}
+			}
+		}
+
+		s.refreshConnectedIndex("skwd_sync_folders")
+		_ = s.srv.ReplyWithID(client, reqID, "skwd_sync_folders_reply", map[string]any{
+			"ok": true,
+		})
+	})
+	return nil
+}
+
+// handleThumbIndex returns the cached cleanPath -> thumbPath map from wall.list,
+// refreshing from walld when connected.
+func (s *Service) handleThumbIndex(client net.Conn, raw []byte) error {
+	reqID := server.RequestID(raw)
+	s.srv.Go(func() {
+		s.refreshConnectedIndex("skwd_thumb_index")
+		_ = s.srv.ReplyWithID(client, reqID, "skwd_thumb_index_reply", map[string]any{
+			"ok":     true,
+			"thumbs": s.snapshotThumbs(),
+		})
+	})
+	return nil
+}
+
+func (s *Service) scanDebounceDuration() time.Duration {
+	if s.scanDebounce > 0 {
+		return s.scanDebounce
+	}
+	return defaultScanDebounce
+}
+
+func (s *Service) runScan(paths []string) error {
+	if s.scanFn != nil {
+		return s.scanFn(paths)
+	}
+	return TriggerScanForPaths(paths)
+}
+
+func (s *Service) stopScanTimer() {
+	s.scanMu.Lock()
+	if s.scanTimer != nil {
+		s.scanTimer.Stop()
+		s.scanTimer = nil
+	}
+	clear(s.scanPending)
+	s.scanMu.Unlock()
+}
+
+// enqueueThumbScan adds a path to the coalescing scan queue if it is not
+// already pending or in flight, and resets the debounce timer.
+func (s *Service) enqueueThumbScan(clean string) bool {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	if s.scanPending == nil {
+		s.scanPending = make(map[string]struct{})
+	}
+	if s.scanInFlight == nil {
+		s.scanInFlight = make(map[string]struct{})
+	}
+	if _, ok := s.scanPending[clean]; ok {
+		return false
+	}
+	if _, ok := s.scanInFlight[clean]; ok {
+		return false
+	}
+	s.scanPending[clean] = struct{}{}
+	if s.scanTimer != nil {
+		s.scanTimer.Stop()
+	}
+	s.scanTimer = time.AfterFunc(s.scanDebounceDuration(), func() {
+		s.flushScanBatch()
+	})
+	return true
+}
+
+func (s *Service) flushScanBatch() {
+	s.scanMu.Lock()
+	if len(s.scanPending) == 0 {
+		s.scanTimer = nil
+		s.scanMu.Unlock()
+		return
+	}
+	batch := make([]string, 0, len(s.scanPending))
+	for p := range s.scanPending {
+		batch = append(batch, p)
+		s.scanInFlight[p] = struct{}{}
+	}
+	sort.Strings(batch)
+	clear(s.scanPending)
+	s.scanTimer = nil
+	s.scanMu.Unlock()
+
+	defer func() {
+		s.scanMu.Lock()
+		for _, p := range batch {
+			delete(s.scanInFlight, p)
+		}
+		s.scanMu.Unlock()
+		if s.srv != nil {
+			s.srv.Broadcast("thumb_scan_done", map[string]any{
+				"paths": batch,
+			})
+		}
+	}()
+
+	// Keep skwd-wall-v2/config.json in sync so newly added folders are scan-visible.
+	if s.supervisor != nil {
+		EnsureSkwdConfig(s.supervisor.batteryMode())
+	}
+	if err := s.runScanAndRefresh(batch, "ensure_thumb batch scan", false); err != nil {
+		return
+	}
+	for _, clean := range batch {
+		s.broadcastLegacyThumb(clean)
+	}
+}
+
+// handleEnsureThumb queues a coalesced skwd delta scan and broadcasts
+// thumb_ready once the thumbnail is confirmed on disk (preferring wall.list).
 func (s *Service) handleEnsureThumb(client net.Conn, raw []byte) error {
 	var req struct {
 		Path string `json:"path"`
@@ -248,23 +834,14 @@ func (s *Service) handleEnsureThumb(client net.Conn, raw []byte) error {
 		return nil
 	}
 	s.srv.Go(func() {
-		if ResolveThumbSM(clean) != "" {
-			if s.srv != nil {
-				s.srv.Broadcast("thumb_ready", map[string]any{"path": clean})
-			}
+		if t, tsm := s.lookupThumbOnDisk(clean); t != "" || tsm != "" {
+			s.broadcastThumbReady(clean, t, tsm)
 			return
 		}
-		if err := TriggerScanForPaths([]string{clean}); err != nil {
-			logger.Warnf("SKWD", "ensure_thumb scan unavailable for %s: %v", clean, err)
+		if s.broadcastLegacyThumb(clean) {
 			return
 		}
-		if waitThumbSM(clean) {
-			if s.srv != nil {
-				s.srv.Broadcast("thumb_ready", map[string]any{"path": clean})
-			}
-			return
-		}
-		logger.Warnf("SKWD", "ensure_thumb: no thumbs-sm for %s within timeout; not broadcasting thumb_ready", clean)
+		s.enqueueThumbScan(clean)
 	})
 	return nil
 }
