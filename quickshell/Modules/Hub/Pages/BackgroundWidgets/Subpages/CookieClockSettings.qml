@@ -185,13 +185,6 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.cookie.enabled
     }
 
-    WidgetStyleRow {
-        visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
-        configNode: MatusConfig.backgroundWidgets.clock.cookie
-        logLabel: "Cookie clock preset"
-        showRimControls: false
-    }
-
     MatusConnectedRow {
         visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
         interactive: false
@@ -232,25 +225,15 @@ HubPageBase {
         ]
     }
 
-    MatusConnectedRow {
+    HubShapePicker {
         visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
-        interactive: false
-        iconName: "shapes"
         title: "Cookie shape"
-        subtitle: "M3 Expressive morphing cookie lobe count"
-        active: true
-
-        rightChildren: [
-            MatusSplitButton {
-                mode: MatusSplitButton.Mode.TextOnly
-                model: root._shapeModel
-                currentIndex: root._keyIndex(root._shapeModel, MatusConfig.backgroundWidgets.clock.cookie.shape)
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.clock.cookie.shape = root._shapeModel[index].value
-                    MatusLogger.log("Set", "Cookie clock shape: " + root._shapeModel[index].value)
-                }
-            }
-        ]
+        shapes: root._shapeModel
+        currentValue: MatusConfig.backgroundWidgets.clock.cookie.shape
+        onSelected: function (value) {
+            MatusConfig.backgroundWidgets.clock.cookie.shape = value
+            MatusLogger.log("Set", "Cookie clock shape: " + value)
+        }
     }
 
     HubSectionHeader {
@@ -341,5 +324,17 @@ HubPageBase {
         subtitle: "Slow continuous rotation of the outer cookie lobe shape"
         active: MatusConfig.backgroundWidgets.clock.cookie.constantlyRotate
         checked: MatusConfig.backgroundWidgets.clock.cookie.constantlyRotate
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
+        text: "Surface"
+    }
+
+    WidgetStyleRow {
+        visible: MatusConfig.backgroundWidgets.clock.cookie.enabled
+        configNode: MatusConfig.backgroundWidgets.clock.cookie
+        logLabel: "Cookie clock preset"
+        showRimControls: false
     }
 }

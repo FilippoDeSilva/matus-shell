@@ -78,6 +78,11 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.stacked.showDate
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.stacked.enabled
+        text: "Typography & Layout"
+    }
+
     MatusConnectedRow {
         visible: MatusConfig.backgroundWidgets.clock.stacked.enabled
         interactive: false
@@ -166,6 +171,11 @@ HubPageBase {
         maxValue: 100
         unit: " px"
         defaultValue: 42
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.stacked.enabled
+        text: "Colors"
     }
 
     ColorPaletteGrid {

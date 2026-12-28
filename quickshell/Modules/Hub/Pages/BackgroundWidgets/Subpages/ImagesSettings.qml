@@ -35,15 +35,6 @@ HubPageBase {
         ])
     }
 
-    function _shapeIndexFor(shape, model) {
-        var s = shape || "Rounded"
-        for (var i = 0; i < model.length; i++) {
-            if (model[i].value === s)
-                return i
-        }
-        return 0
-    }
-
     function _entryFileName(entry) {
         return EntryList.entryFileName(entry)
     }
@@ -181,7 +172,7 @@ HubPageBase {
                         Layout.preferredHeight: Math.round(48 * Theming.paddingMultiplier)
                         visible: (entryCard.modelData.shape || "Rounded") === "Rounded"
                         radius: Theming.radiusSm
-                        color: Theming.surfaceContainerHigh
+                        color: Theming.withAlpha(entryHeader.effTone ? entryHeader.effTone.well : Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
 
                         Image {
                             anchors.fill: parent
@@ -206,12 +197,13 @@ HubPageBase {
                         Layout.preferredWidth: Math.round(48 * Theming.paddingMultiplier)
                         Layout.preferredHeight: Math.round(48 * Theming.paddingMultiplier)
                         active: (entryCard.modelData.shape || "Rounded") !== "Rounded"
+                        visible: active
 
                         sourceComponent: Component {
                             ClippingMaterialShape {
                                 anchors.fill: parent
                                 shape: entryCard.modelData.shape
-                                color: Theming.surfaceContainerHigh
+                                color: Theming.withAlpha(entryHeader.effTone ? entryHeader.effTone.well : Theming.surfaceContainerHigh, MatusConfig.appearance.layerTransparency)
 
                                 Image {
                                     anchors.fill: parent

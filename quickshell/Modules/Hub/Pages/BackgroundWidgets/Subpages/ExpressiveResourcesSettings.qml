@@ -50,6 +50,11 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.expressiveResources.enabled
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.expressiveResources.enabled
+        text: "Layout"
+    }
+
     MatusToggleRow {
         visible: MatusConfig.backgroundWidgets.expressiveResources.enabled
         configKey: "backgroundWidgets.expressiveResources.freePositioning"
@@ -88,6 +93,11 @@ HubPageBase {
                 }
             }
         ]
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.expressiveResources.enabled
+        text: "Surface"
     }
 
     WidgetStyleRow {

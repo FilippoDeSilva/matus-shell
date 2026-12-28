@@ -128,6 +128,11 @@ HubPageBase {
         checked: MatusConfig.visualiser.autoHideDock
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.visualiser.enabled
+        text: "Appearance"
+    }
+
     // Screen edge selector (bottom, top, left, right)
     HubPositionOption {
         visible: MatusConfig.visualiser.enabled

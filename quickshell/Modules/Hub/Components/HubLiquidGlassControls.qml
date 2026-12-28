@@ -19,6 +19,7 @@ ColumnLayout {
     property string rimColor: "white"
     property var tone: null
     property bool compactGrid: false
+    property bool connectTop: false
     property bool showPresetCard: true
     property bool showRimSection: true
     property bool revealActive: true
@@ -139,6 +140,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: root.cardTopMargin
         visible: root.showPresetCard
+        first: !root.connectTop
+        last: !root.showRimSection
         tone: root.tone
         icon: "water_drop"
         title: root.presetTitle
@@ -162,8 +165,8 @@ ColumnLayout {
     MatusToggleRow {
         Layout.fillWidth: true
         visible: root.showRimSection
-        first: true
-        last: true
+        first: !root.connectTop && !root.showPresetCard
+        last: !root.rimEnabled
         tone: root.tone
         iconName: "flare"
         title: root.rimToggleTitle
@@ -180,6 +183,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: root.cardTopMargin
         visible: root.showRimSection && root.rimEnabled
+        first: false
+        last: false
         tone: root.tone
         icon: "auto_awesome"
         title: "Rim style"
@@ -203,7 +208,7 @@ ColumnLayout {
     MatusStepperRow {
         Layout.fillWidth: true
         visible: root.showRimSection && root.rimEnabled
-        first: true
+        first: false
         last: false
         tone: root.tone
         iconName: "line_weight"
@@ -225,9 +230,8 @@ ColumnLayout {
     MatusSliderRow {
         Layout.fillWidth: true
         visible: root.showRimSection && root.rimEnabled
-        connected: true
         first: false
-        last: true
+        last: false
         tone: root.tone
         iconName: "brightness_6"
         title: root.rimStrengthTitle
@@ -250,6 +254,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: root.cardTopMargin
         visible: root.showRimSection && root.rimEnabled
+        first: false
+        last: true
         tone: root.tone
         title: "Rim colour"
         roles: Theming.liquidGlassRimColorRoles

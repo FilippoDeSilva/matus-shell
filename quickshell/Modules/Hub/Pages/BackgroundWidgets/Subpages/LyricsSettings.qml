@@ -117,12 +117,17 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.lyrics.enabled
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.lyrics.enabled
+        text: "Typography & Layout"
+    }
+
     MatusConnectedRow {
         visible: MatusConfig.backgroundWidgets.lyrics.enabled
         interactive: false
         iconName: "format_line_spacing"
         title: "Widget size"
-        subtitle: "Vertical lyrics display height (Small, Medium [default], Large)"
+        subtitle: "Vertical lyrics display height (Small, Medium, or Large)"
         active: true
 
         rightChildren: [
@@ -151,6 +156,31 @@ HubPageBase {
         defaultValue: 20
     }
 
+    MatusConnectedRow {
+        visible: MatusConfig.backgroundWidgets.lyrics.enabled
+        interactive: false
+        iconName: "format_align_center"
+        title: "Text alignment"
+        subtitle: "Align lyrics to middle, left, or right"
+        active: true
+
+        rightChildren: [
+            MatusSplitButton {
+                model: root._alignmentModel
+                currentIndex: root._alignmentIndex()
+                onSelected: function (index) {
+                    MatusConfig.backgroundWidgets.lyrics.alignment = root._alignmentModel[index].value
+                    MatusLogger.log("Set", "Lyrics alignment: " + root._alignmentModel[index].value)
+                }
+            }
+        ]
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.lyrics.enabled
+        text: "Surface"
+    }
+
     MatusToggleRow {
         visible: MatusConfig.backgroundWidgets.lyrics.enabled
         configKey: "backgroundWidgets.lyrics.showBackground"
@@ -176,26 +206,6 @@ HubPageBase {
                 onSelected: function (index) {
                     MatusConfig.backgroundWidgets.lyrics.backgroundType = root._backgroundTypeModel[index].value
                     MatusLogger.log("Set", "Lyrics background style: " + root._backgroundTypeModel[index].value)
-                }
-            }
-        ]
-    }
-
-    MatusConnectedRow {
-        visible: MatusConfig.backgroundWidgets.lyrics.enabled
-        interactive: false
-        iconName: "format_align_center"
-        title: "Text alignment"
-        subtitle: "Align lyrics to middle, left, or right"
-        active: true
-
-        rightChildren: [
-            MatusSplitButton {
-                model: root._alignmentModel
-                currentIndex: root._alignmentIndex()
-                onSelected: function (index) {
-                    MatusConfig.backgroundWidgets.lyrics.alignment = root._alignmentModel[index].value
-                    MatusLogger.log("Set", "Lyrics alignment: " + root._alignmentModel[index].value)
                 }
             }
         ]

@@ -48,12 +48,22 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.oval.showSeconds
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.oval.enabled
+        text: "Surface"
+    }
+
     WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.clock.oval.enabled
         iconName: "blur_on"
         title: "Widget backdrop"
         configNode: MatusConfig.backgroundWidgets.clock.oval
         logLabel: "Oval clock backdrop"
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.oval.enabled
+        text: "Colors"
     }
 
     ColorPaletteGrid {

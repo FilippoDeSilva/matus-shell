@@ -47,12 +47,22 @@ HubPageBase {
         ]
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.world.enabled
+        text: "Surface"
+    }
+
     WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.clock.world.enabled
         iconName: "blur_on"
         title: "Widget backdrop"
         configNode: MatusConfig.backgroundWidgets.clock.world
         logLabel: "World clock backdrop"
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.world.enabled
+        text: "Colors"
     }
 
     ColorPaletteGrid {

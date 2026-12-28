@@ -47,7 +47,7 @@ ColumnLayout {
     // Style preset selector row
     MatusConnectedRow {
         Layout.fillWidth: true
-        first: root.first
+        first: true
         last: false
         tone: root.tone
         interactive: false

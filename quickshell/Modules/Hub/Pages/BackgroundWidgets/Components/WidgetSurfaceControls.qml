@@ -68,7 +68,8 @@ ColumnLayout {
     MatusToggleRow {
         Layout.fillWidth: true
         visible: !root._isLiquid
-        last: root.last && !root._showBorders
+        first: false
+        last: !root._showBorders
         tone: root.tone
         iconName: "border_outer"
         title: "Enable borders"
@@ -82,6 +83,8 @@ ColumnLayout {
     MatusStepperRow {
         Layout.fillWidth: true
         visible: !root._isLiquid && root._showBorders
+        first: false
+        last: false
         tone: root.tone
         iconName: "line_weight"
         title: "Border thickness"
@@ -102,7 +105,8 @@ ColumnLayout {
     MatusStepperRow {
         Layout.fillWidth: true
         visible: !root._isLiquid && root._showBorders
-        last: root.last
+        first: false
+        last: false
         tone: root.tone
         iconName: "opacity"
         title: "Border opacity"
@@ -122,8 +126,9 @@ ColumnLayout {
     // Border colour swatch grid
     HubColorRoleGrid {
         Layout.fillWidth: true
-        Layout.topMargin: Math.round(6 * Theming.spacingMultiplier)
         visible: !root._isLiquid && root._showBorders
+        first: false
+        last: true
         tone: root.tone
         title: "Border colour"
         roles: root._borderColorRoles
@@ -141,6 +146,8 @@ ColumnLayout {
         visible: root._isLiquid
         tone: root.tone
         compactGrid: root._compactGrid
+        connectTop: true
+        cardTopMargin: 0
         showRimSection: root.showRimControls
         preset: root._liquidPreset
         rimEnabled: root._rimEnabled

@@ -55,6 +55,11 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.resources.enabled
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.resources.enabled
+        text: "Layout"
+    }
+
     MatusToggleRow {
         visible: MatusConfig.backgroundWidgets.resources.enabled
         configKey: "backgroundWidgets.resources.freePositioning"
@@ -93,6 +98,11 @@ HubPageBase {
                 }
             }
         ]
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.resources.enabled
+        text: "Surface"
     }
 
     WidgetStyleRow {

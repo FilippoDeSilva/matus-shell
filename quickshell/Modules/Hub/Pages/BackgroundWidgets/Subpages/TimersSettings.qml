@@ -27,12 +27,6 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.timers.enabled
     }
 
-    WidgetStyleRow {
-        visible: MatusConfig.backgroundWidgets.timers.enabled
-        configNode: MatusConfig.backgroundWidgets.timers
-        logLabel: "Timers preset"
-    }
-
     MatusToggleRow {
         visible: MatusConfig.backgroundWidgets.timers.enabled
         configKey: "backgroundWidgets.timers.vertical"
@@ -41,5 +35,16 @@ HubPageBase {
         subtitle: "Stack the three timer cards instead of a row"
         active: MatusConfig.backgroundWidgets.timers.vertical
         checked: MatusConfig.backgroundWidgets.timers.vertical
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.timers.enabled
+        text: "Surface"
+    }
+
+    WidgetStyleRow {
+        visible: MatusConfig.backgroundWidgets.timers.enabled
+        configNode: MatusConfig.backgroundWidgets.timers
+        logLabel: "Timers preset"
     }
 }

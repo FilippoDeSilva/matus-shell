@@ -30,7 +30,7 @@ Item {
 
         MatusText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root._dropHover ? "Drop to pin" : "Drop image to pin"
+            text: "Drop image"
             size: Theming.fontSizeSmall
             color: Theming.withAlpha(Theming.primaryContainerOn, 0.8)
         }

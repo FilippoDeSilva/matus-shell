@@ -46,11 +46,19 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.weather.sun.arc.enabled
     }
 
+    HubSectionHeader {
+        text: "Surface"
+    }
+
     WidgetStyleRow {
         iconName: "blur_on"
         title: "Widget backdrop"
         configNode: MatusConfig.backgroundWidgets.weather.sun
         logLabel: "Sun widget backdrop"
+    }
+
+    HubSectionHeader {
+        text: "Colors"
     }
 
     ColorPaletteGrid {

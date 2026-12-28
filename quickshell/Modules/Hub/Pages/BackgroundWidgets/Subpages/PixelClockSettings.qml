@@ -66,6 +66,11 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.pixel.enabled
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.pixel.enabled
+        text: "Typography & Layout"
+    }
+
     MatusConnectedRow {
         visible: MatusConfig.backgroundWidgets.clock.pixel.enabled
         interactive: false
@@ -104,6 +109,11 @@ HubPageBase {
                 }
             }
         ]
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.pixel.enabled
+        text: "Colors"
     }
 
     ColorPaletteGrid {

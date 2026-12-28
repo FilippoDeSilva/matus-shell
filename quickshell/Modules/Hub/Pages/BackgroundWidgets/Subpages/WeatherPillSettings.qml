@@ -28,6 +28,11 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.weather.pill.enabled
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.weather.pill.enabled
+        text: "Surface"
+    }
+
     WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.weather.pill.enabled
         iconName: "blur_on"
@@ -35,6 +40,11 @@ HubPageBase {
         configNode: MatusConfig.backgroundWidgets.weather.pill
         logLabel: "Weather pill backdrop"
         showRimControls: false
+    }
+
+    HubSectionHeader {
+        visible: root._pillMaterialMode
+        text: "Colors"
     }
 
     ColorPaletteGrid {

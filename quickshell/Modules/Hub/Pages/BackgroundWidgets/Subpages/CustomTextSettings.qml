@@ -140,6 +140,11 @@ HubPageBase {
         ]
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.customText.enabled
+        text: "Typography"
+    }
+
     MatusStepperRow {
         visible: MatusConfig.backgroundWidgets.customText.enabled
         title: "Font size"

@@ -35,6 +35,11 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.poster.showCard
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.poster.enabled
+        text: "Colors"
+    }
+
     ColorPaletteGrid {
         visible: MatusConfig.backgroundWidgets.clock.poster.enabled && MatusConfig.backgroundWidgets.clock.poster.showCard
         iconName: "palette"

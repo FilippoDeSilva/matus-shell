@@ -48,12 +48,22 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.clock.stackedCard.showSeconds
     }
 
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.stackedCard.enabled
+        text: "Surface"
+    }
+
     WidgetStyleRow {
         visible: MatusConfig.backgroundWidgets.clock.stackedCard.enabled
         iconName: "blur_on"
         title: "Widget backdrop"
         configNode: MatusConfig.backgroundWidgets.clock.stackedCard
         logLabel: "Stacked card clock backdrop"
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.clock.stackedCard.enabled
+        text: "Colors"
     }
 
     ColorPaletteGrid {

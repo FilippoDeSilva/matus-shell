@@ -56,12 +56,17 @@ HubPageBase {
 
     HubSectionHeader {
         first: true
-        text: "Media Player"
+        text: "Surface"
     }
 
     WidgetStyleRow {
         configNode: MatusConfig.backgroundWidgets.media
         logLabel: "Media preset"
+    }
+
+    HubSectionHeader {
+        visible: root._isWallpaper
+        text: "Wallpaper Backdrop"
     }
 
     MatusConnectedRow {
@@ -90,8 +95,6 @@ HubPageBase {
 
     // Shape picker grid (matches ImagesSettings)
     HubShapePicker {
-        first: true
-        last: true
         shapes: root._shapeModelFor(root._currentShape)
         currentValue: root._currentShape
         onSelected: function (value) {

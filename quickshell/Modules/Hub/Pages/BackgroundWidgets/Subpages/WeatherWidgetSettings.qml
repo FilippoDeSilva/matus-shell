@@ -64,11 +64,19 @@ HubPageBase {
         checked: MatusConfig.backgroundWidgets.weather.widget.hourly.enabled
     }
 
+    HubSectionHeader {
+        text: "Surface"
+    }
+
     WidgetStyleRow {
         iconName: "blur_on"
         title: "Widget backdrop"
         configNode: MatusConfig.backgroundWidgets.weather.widget
         logLabel: "Weather widget backdrop"
+    }
+
+    HubSectionHeader {
+        text: "Colors"
     }
 
     ColorPaletteGrid {

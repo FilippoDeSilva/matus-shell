@@ -25,6 +25,11 @@ HubPageBase {
         logLabel: "Weather card backdrop"
     }
 
+    HubSectionHeader {
+        visible: root._cardMaterialMode
+        text: "Colors"
+    }
+
     ColorPaletteGrid {
         visible: root._cardMaterialMode
         iconName: "palette"
