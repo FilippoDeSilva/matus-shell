@@ -47,6 +47,22 @@ Region {
         item: root.barContent ? root.barContent.dynamicIslandHitbox.hitboxMaskItem : null
     }
     Region {
+        readonly property Item _box: root.barContent ? root.barContent.dynamicIslandHitbox.leftBubblesMaskItem : null
+
+        x: _box ? _box.x : 0
+        y: _box ? _box.y : 0
+        width: _box ? _box.width : 0
+        height: _box ? _box.height : 0
+    }
+    Region {
+        readonly property Item _box: root.barContent ? root.barContent.dynamicIslandHitbox.rightBubblesMaskItem : null
+
+        x: _box ? _box.x : 0
+        y: _box ? _box.y : 0
+        width: _box ? _box.width : 0
+        height: _box ? _box.height : 0
+    }
+    Region {
         item: root.barContent ? root.barContent.dynamicIslandHitbox.outsideCatcherMaskItem : null
     }
 

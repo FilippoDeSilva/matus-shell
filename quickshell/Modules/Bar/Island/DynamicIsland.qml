@@ -7,10 +7,12 @@ import qs.Core
 import qs.Services
 import qs.Components.Animations
 import qs.Modules.Bar
+import qs.Modules.Bar.Island.Bubbles as IslandBubbles // scanner anchor: `as` keeps bubble components registered (IGNORE UNUSED IMPORTS)
 
 Item {
     id: root
 
+    readonly property alias bubbleRail: bubbleRail
     property var bar: null
     property bool expanded: false
     readonly property bool isOpen: isExpanded
@@ -49,9 +51,19 @@ Item {
 
     property int morphDuration: MatusMotion.durationFastSpatial
     property var morphCurve: MatusMotion.curveStandard
+    property real hoverNudgeY: root._targetHoverNudgeY
     // Deform driven by connected notch spring or local IslandBackground spring.
     property var deforms: null
     readonly property var morphDeformMatrix: MatusConfig.bar.mode === "connected" ? BlobJelly.deform(root.deforms, "island") : islandBackground.deformMatrix
+
+    readonly property bool _isPillMode: !!(root.bar && root.bar.geometry && root.bar.geometry.isDynamicIslandPill)
+    readonly property bool _islandAtTop: !root.bar || !root.bar.geometry || root.bar.geometry.isVertical || root.bar.geometry.edge === BarGeometry.Edge.Start
+    readonly property real _targetHoverNudgeY: {
+        if (!root._isPillMode || !root.isExpanded)
+            return 0
+        const shift = Math.round(10 * Theming.paddingMultiplier)
+        return root._islandAtTop ? shift : -shift
+    }
     property var _pendingActionCallback: null
     readonly property bool _isClosingMorph: !root.isExpanded && (expandedState.visible || widthAnim.running || heightAnim.running)
 
@@ -302,6 +314,14 @@ Item {
         }
     }
 
+    Behavior on hoverNudgeY {
+        enabled: MatusOverlays.shellReady
+
+        MatusAnim {
+            type: MatusAnim.FastSpatial
+        }
+    }
+
     // Hover delay timer
     Timer {
         id: openTimer
@@ -343,6 +363,15 @@ Item {
         morphCurve: root.morphCurve
         visible: !root.bar || (!root.bar.geometry.isConnectedIsolated && !(root.bar.geometry && root.bar.geometry.isVertical && MatusConfig.bar.mode === "connected"))
         z: 0
+    }
+
+    // Dedicated bubble rail (left/right strips flanking the island outside its viewport clip)
+    IslandBubbles.IslandBubbleRail {
+        id: bubbleRail
+
+        bar: root.bar
+        island: root
+        z: 2
     }
 
     // Clipped viewport container: frosted during rest ↔ expand and view crossfades
