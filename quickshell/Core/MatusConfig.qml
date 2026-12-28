@@ -1138,6 +1138,8 @@ Item {
                         property real y: -1
                         property real scale: 1.0
                         property bool showDateAndWeather: true
+                        property string alignment: "left"
+                        property bool invertColors: false
                     }
 
                     property StyledWidgetConfig shape: StyledWidgetConfig {

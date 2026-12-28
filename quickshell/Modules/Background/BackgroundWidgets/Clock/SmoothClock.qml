@@ -14,12 +14,31 @@ Item {
 
     readonly property date now: clock.date
     readonly property bool is12Hour: MatusConfig.services.clock.format.toLowerCase().indexOf("ap") !== -1
+    readonly property bool uppercaseMeridiem: MatusConfig.services.clock.format.indexOf("AP") !== -1
     readonly property string timeString: Qt.formatTime(now, MatusConfig.services.clock.format)
     readonly property string dateString: Qt.formatDate(now, "ddd, MMM d")
     readonly property bool hasWeather: MatusWeatherService.temperature !== ""
     readonly property bool showDateAndWeather: MatusConfig.backgroundWidgets.clock.smooth.showDateAndWeather
+    readonly property string alignment: MatusConfig.backgroundWidgets.clock.smooth.alignment
+    readonly property bool invertColors: MatusConfig.backgroundWidgets.clock.smooth.invertColors
+    readonly property int _maxInfoWidth: 240
+    readonly property color _textColor: Theming.rolePalette(root.invertColors).surfaceOn
+    readonly property int _textAlignment: {
+        if (root.alignment === "center")
+            return Text.AlignHCenter
+        if (root.alignment === "right")
+            return Text.AlignRight
+        return Text.AlignLeft
+    }
+    readonly property int _layoutAlignment: {
+        if (root.alignment === "center")
+            return Qt.AlignHCenter
+        if (root.alignment === "right")
+            return Qt.AlignRight
+        return Qt.AlignLeft
+    }
 
-    implicitWidth: contentLayout.implicitWidth
+    implicitWidth: timeReference.implicitWidth + (root.showDateAndWeather ? contentLayout.spacing + root._maxInfoWidth : 0)
     implicitHeight: contentLayout.implicitHeight
     width: implicitWidth
     height: implicitHeight
@@ -42,13 +61,13 @@ Item {
         precision: SystemClock.Minutes
     }
 
-    // Offscreen reference measuring the widest time string so the clock's
-    // width and date/weather column position never shift as digits tick
+    // Offscreen reference measuring the widest time string so the widget's
+    // bounding box stays constant as digits tick
     MatusText {
         id: timeReference
 
         visible: false
-        text: root.is12Hour ? "00:00 PM" : "00:00"
+        text: root.is12Hour ? (root.uppercaseMeridiem ? "00:00 PM" : "00:00 pm") : "00:00"
         size: 96
         axes: ({
                 "wght": 700,
@@ -61,12 +80,20 @@ Item {
     RowLayout {
         id: contentLayout
 
-        spacing: 18
+        x: {
+            if (root.alignment === "center")
+                return Math.round((root.width - contentLayout.implicitWidth) / 2)
+            if (root.alignment === "right")
+                return root.width - contentLayout.implicitWidth
+            return 0
+        }
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 12
 
         // Large digital time digits
         MatusText {
             text: root.timeString
-            color: Theming.surfaceOn
+            color: root._textColor
             size: 96
             axes: ({
                     "wght": 700,
@@ -74,21 +101,20 @@ Item {
                     "ROND": 100,
                     "opsz": 144
                 })
-            Layout.preferredWidth: timeReference.implicitWidth
             Layout.alignment: Qt.AlignVCenter
         }
 
-        // Date and weather information column (fixed width so weather changes never shift the widget)
+        // Date and weather information column aligned tightly with each other
         ColumnLayout {
             visible: root.showDateAndWeather
-            Layout.preferredWidth: 240
+            Layout.maximumWidth: root._maxInfoWidth
             Layout.alignment: Qt.AlignVCenter
             spacing: 4
 
             // Date (e.g. "Fri, Jun 6")
             MatusText {
                 text: root.dateString
-                color: Theming.surfaceOn
+                color: root._textColor
                 size: 22
                 axes: ({
                         "wght": 600,
@@ -97,29 +123,35 @@ Item {
                     })
                 elide: Text.ElideRight
                 maximumLineCount: 1
-                horizontalAlignment: Text.AlignLeft
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignLeft
+                horizontalAlignment: root._textAlignment
+                Layout.maximumWidth: root._maxInfoWidth
+                Layout.alignment: root._layoutAlignment
             }
 
             // Weather row: icon + temperature + description inline
             RowLayout {
+                id: weatherRow
+
                 visible: root.hasWeather
                 spacing: Theming.spacingSm
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignLeft
+                Layout.maximumWidth: root._maxInfoWidth
+                Layout.alignment: root._layoutAlignment
 
                 MatusIcon {
+                    id: weatherIcon
+
                     text: MatusWeatherService.iconName !== "" ? MatusWeatherService.iconName : "wb_sunny"
                     fill: 1
-                    color: Theming.surfaceOn
+                    color: root._textColor
                     font.pixelSize: 22
                     Layout.alignment: Qt.AlignVCenter
                 }
 
                 MatusText {
+                    id: weatherTemp
+
                     text: MatusWeatherService.temperature
-                    color: Theming.surfaceOn
+                    color: root._textColor
                     size: 22
                     axes: ({
                             "wght": 600,
@@ -130,18 +162,21 @@ Item {
                 }
 
                 Rectangle {
+                    id: weatherDot
+
                     visible: MatusWeatherService.description !== ""
                     Layout.preferredWidth: 6
                     Layout.preferredHeight: 6
                     radius: 6 / 2
-                    color: Theming.surfaceOn
+                    color: root._textColor
                     Layout.alignment: Qt.AlignVCenter
                 }
 
+                // Cap width instead of fillWidth so the row shrinks to content and aligns with date
                 MatusText {
                     visible: MatusWeatherService.description !== ""
                     text: MatusWeatherService.description
-                    color: Theming.surfaceOn
+                    color: root._textColor
                     size: 22
                     axes: ({
                             "wght": 600,
@@ -150,7 +185,7 @@ Item {
                         })
                     elide: Text.ElideRight
                     maximumLineCount: 1
-                    Layout.fillWidth: true
+                    Layout.maximumWidth: Math.max(0, root._maxInfoWidth - weatherIcon.implicitWidth - weatherTemp.implicitWidth - weatherDot.Layout.preferredWidth - weatherRow.spacing * 3)
                     Layout.alignment: Qt.AlignVCenter
                 }
             }

@@ -556,6 +556,27 @@ Singleton {
             configKey: "backgroundWidgets.clock.smooth.showDateAndWeather"
         },
         {
+            route: "widgets/smooth-clock",
+            section: "SMOOTH CLOCK",
+            title: "Alignment",
+            subtitle: "Align the clock with date and weather following",
+            keywords: "smooth alignment left center right middle text",
+            controlType: "option",
+            iconName: "format_align_left",
+            configKey: "backgroundWidgets.clock.smooth.alignment",
+            options: ["left", "center", "right"]
+        },
+        {
+            route: "widgets/smooth-clock",
+            section: "SMOOTH CLOCK",
+            title: "Invert colors",
+            subtitle: "Invert clock colors for better contrast on light wallpapers",
+            keywords: "smooth clock invert colors contrast light",
+            controlType: "toggle",
+            iconName: "invert_colors",
+            configKey: "backgroundWidgets.clock.smooth.invertColors"
+        },
+        {
             route: "widgets/shape-clock",
             section: "SHAPE CLOCK",
             title: "Shape clock",
