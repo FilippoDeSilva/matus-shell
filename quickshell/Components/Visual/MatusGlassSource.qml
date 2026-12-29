@@ -13,6 +13,7 @@ Item {
     property var screen: null
     property string wallpaperUrl: ""
     property real blurMax: Theming.liquidBlurMax
+    property bool cacheSource: true
 
     readonly property bool direct: root.blurMax <= 0.01
     readonly property int grain: (root.preblur && root.blurMax >= 8) ? 2 : 1
@@ -33,7 +34,8 @@ Item {
         sourceSize: root.kept
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        cache: false
+        cache: root.cacheSource
+        retainWhileLoading: true
         layer.enabled: root.active && root.wallpaperUrl !== ""
         layer.mipmap: true
         layer.smooth: true

@@ -91,11 +91,12 @@ FocusScope {
     MatusGlassSource {
         id: softBackdrop
 
-        active: root.isOpen && Theming.liquidGlassActive
+        active: Theming.liquidGlassActive
         preblur: true
         screen: root.QsWindow?.window?.screen ?? null
         wallpaperUrl: MatusWallpaperService.wallpaperUrlForScreen(root.QsWindow?.window?.screen ?? null)
         blurMax: Theming.resolveLiquidRecipe("soft").blur
+        cacheSource: MatusWallpaperService.previewPath.length === 0
     }
 
     // Refreshes relative timestamps while open

@@ -146,6 +146,7 @@ Variants {
                 screen: canvasWindow.screen
                 wallpaperUrl: canvasWindow._wallpaperUrl
                 blurMax: pooledBackdrop.modelData
+                cacheSource: MatusWallpaperService.previewPath.length === 0
 
                 Component.onCompleted: MatusGlassBackdrops.register(canvasWindow.contentItem, pooledBackdrop, pooledBackdrop.modelData)
                 Component.onDestruction: MatusGlassBackdrops.unregister(canvasWindow.contentItem, pooledBackdrop, pooledBackdrop.modelData)

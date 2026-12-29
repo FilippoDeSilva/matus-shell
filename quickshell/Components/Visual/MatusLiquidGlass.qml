@@ -88,11 +88,12 @@ ShaderEffect {
     MatusGlassSource {
         id: localBackdrop
 
-        active: root.visible && root.backdrop === null && root._sharedBackdrop === null && root.width > 0 && root.height > 0 && root.wallpaperUrl !== ""
+        active: root.visible && root._windowHost !== null && root.backdrop === null && root._sharedBackdrop === null && root.width > 0 && root.height > 0 && root.wallpaperUrl !== ""
         preblur: true
         screen: root.QsWindow?.window?.screen ?? null
         wallpaperUrl: root.wallpaperUrl
         blurMax: root.blur
+        cacheSource: MatusWallpaperService.previewPath.length === 0
     }
 
     Rectangle {

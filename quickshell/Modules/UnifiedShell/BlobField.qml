@@ -599,6 +599,7 @@ Item {
             screen: root._windowScreen
             wallpaperUrl: root._wallpaperUrl
             blurMax: Theming.liquidBlurMax
+            cacheSource: MatusWallpaperService.previewPath.length === 0
         }
     }
 
