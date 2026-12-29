@@ -16,9 +16,11 @@ func TestDetectWith(t *testing.T) {
 		bins          map[string]string
 		pacmanOut     string
 		pacmanErr     error
+		dpkgOut       string
 		wantDistro    string
 		wantArch      bool
 		wantNixOS     bool
+		wantPM        string
 		wantHasPacman bool
 		wantAUR       string
 		wantPkgs      map[string]string
@@ -32,6 +34,7 @@ func TestDetectWith(t *testing.T) {
 			pacmanOut:     "matus-shell-git r10.abc-1\nhyprland 0.49.0-1\n",
 			wantDistro:    "Arch Linux",
 			wantArch:      true,
+			wantPM:        "pacman",
 			wantHasPacman: true,
 			wantAUR:       "paru",
 			wantPkgs:      map[string]string{"matus-shell-git": "r10.abc-1", "hyprland": "0.49.0-1"},
@@ -45,6 +48,7 @@ func TestDetectWith(t *testing.T) {
 			pacmanOut:     "quickshell-git 0.2.0-1\n",
 			wantDistro:    "arch",
 			wantArch:      true,
+			wantPM:        "pacman",
 			wantHasPacman: true,
 			wantAUR:       "yay",
 			wantPkgs:      map[string]string{"quickshell-git": "0.2.0-1"},
@@ -58,11 +62,23 @@ func TestDetectWith(t *testing.T) {
 			pacmanErr:     errors.New("pacman db locked"),
 			wantDistro:    "Arch Linux",
 			wantArch:      true,
+			wantPM:        "pacman",
 			wantHasPacman: true,
 			wantPkgs:      map[string]string{},
 			wantPacmanQ:   1,
 			wantOSReads:   1,
 		},
+		{
+			name:        "apt-based distro parses dpkg-query output",
+			osRelease:   "PRETTY_NAME=\"Kali GNU/Linux Rolling\"\nID=kali\nID_LIKE=debian\n",
+			bins:        map[string]string{"apt-get": "/usr/bin/apt-get", "dpkg-query": "/usr/bin/dpkg-query"},
+			dpkgOut:     "installed\tmatus-shell\t1.2.3\ninstalled\tquickshell\t0.1.0\nconfig-files\toldpkg\t1.0\ninstalled\tlibc6:amd64\t2.36-9\n",
+			wantDistro:  "Kali GNU/Linux Rolling",
+			wantPM:      "apt",
+			wantPkgs:    map[string]string{"matus-shell": "1.2.3", "quickshell": "0.1.0", "libc6": "2.36-9"},
+			wantOSReads: 1,
+		},
+
 		{
 			name:        "NixOS without pacman",
 			osRelease:   "PRETTY_NAME=\"NixOS 25.05 (Warbler)\"\nID=nixos\n",
@@ -114,12 +130,19 @@ func TestDetectWith(t *testing.T) {
 					return "", os.ErrNotExist
 				},
 				RunCmd: func(name string, args ...string) ([]byte, error) {
-					if name == "pacman" && len(args) == 1 && args[0] == "-Q" {
-						pacmanQCalls++
-						if tc.pacmanErr != nil {
-							return nil, tc.pacmanErr
+					switch name {
+					case "pacman":
+						if len(args) == 1 && args[0] == "-Q" {
+							pacmanQCalls++
+							if tc.pacmanErr != nil {
+								return nil, tc.pacmanErr
+							}
+							return []byte(tc.pacmanOut), nil
 						}
-						return []byte(tc.pacmanOut), nil
+					case "dpkg-query":
+						if len(args) >= 1 && args[0] == "-W" {
+							return []byte(tc.dpkgOut), nil
+						}
 					}
 					return nil, errors.New("unexpected command")
 				},
@@ -134,6 +157,9 @@ func TestDetectWith(t *testing.T) {
 			}
 			if got.IsNixOS != tc.wantNixOS {
 				t.Errorf("IsNixOS = %v; want %v", got.IsNixOS, tc.wantNixOS)
+			}
+			if got.PackageManager != tc.wantPM {
+				t.Errorf("PackageManager = %q; want %q", got.PackageManager, tc.wantPM)
 			}
 			if got.HasPacman != tc.wantHasPacman {
 				t.Errorf("HasPacman = %v; want %v", got.HasPacman, tc.wantHasPacman)
@@ -231,9 +257,9 @@ func TestParseOSReleaseAndDistroChecks(t *testing.T) {
 	}
 }
 
-func TestParsePacmanQAndMatchPackage(t *testing.T) {
+func TestParsePkgVersionLinesAndMatchPackage(t *testing.T) {
 	s := &Snapshot{
-		InstalledPkgs: ParsePacmanQ("quickshell-git 0.2.0.r10-1\nhyprland 0.49.0-1\nmatugen-bin 3.0.0-1\nmalformedline\n"),
+		InstalledPkgs: ParsePkgVersionLines("quickshell-git 0.2.0.r10-1\nhyprland 0.49.0-1\nmatugen-bin 3.0.0-1\nmalformedline\n"),
 	}
 
 	tests := []struct {
@@ -320,7 +346,7 @@ func TestIsNixInstall(t *testing.T) {
 	}
 }
 
-func TestFormatInstallHints(t *testing.T) {
+func TestFormatPacmanInstallHints(t *testing.T) {
 	tests := []struct {
 		name      string
 		pacman    []string
@@ -352,9 +378,9 @@ func TestFormatInstallHints(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := FormatInstallHints(tc.pacman, tc.aur, tc.aurHelper)
+			got := FormatPacmanInstallHints(tc.pacman, tc.aur, tc.aurHelper)
 			if !slices.Equal(got, tc.want) {
-				t.Errorf("FormatInstallHints() = %v; want %v", got, tc.want)
+				t.Errorf("FormatPacmanInstallHints() = %v; want %v", got, tc.want)
 			}
 		})
 	}
@@ -375,6 +401,96 @@ func TestFormatNixOSComponentsSnippet(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := FormatNixOSComponentsSnippet(tc.ids); got != tc.want {
 				t.Errorf("FormatNixOSComponentsSnippet(%v) = %q; want %q", tc.ids, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestParseDpkgQueryAndPackageInstallCommand(t *testing.T) {
+	pkgs := ParseDpkgQuery("installed\tmatus-shell\t1.2.3\ninstalled\tlibc6:amd64\t2.36-9\nconfig-files\toldpkg\t1.0\nmalformed\n")
+	if pkgs["matus-shell"] != "1.2.3" || pkgs["libc6"] != "2.36-9" {
+		t.Fatalf("ParseDpkgQuery() = %v; want installed packages only", pkgs)
+	}
+	if _, ok := pkgs["oldpkg"]; ok {
+		t.Fatalf("ParseDpkgQuery() included non-installed package: %v", pkgs)
+	}
+
+	for _, tc := range []struct {
+		pm   string
+		want string
+	}{
+		{pm: "apt", want: "sudo apt install matus-shell quickshell"},
+		{pm: "pacman", want: ""},
+		{pm: "", want: ""},
+	} {
+		s := &Snapshot{PackageManager: tc.pm}
+		if got := s.PackageInstallCommand([]string{"matus-shell", "quickshell"}); got != tc.want {
+			t.Errorf("PackageInstallCommand(%q) = %q; want %q", tc.pm, got, tc.want)
+		}
+	}
+}
+
+func TestPackageNameForPMAndInstallCommandMapping(t *testing.T) {
+	for _, tc := range []struct {
+		pm   string
+		pkg  string
+		want string
+		ok   bool
+	}{
+		{pm: "apt", pkg: "bat", want: "bat", ok: true},
+		{pm: "apt", pkg: "fd", want: "fd-find", ok: true},
+		{pm: "apt", pkg: "libnotify", want: "libnotify-bin", ok: true},
+		{pm: "apt", pkg: "libqalculate", want: "qalc", ok: true},
+		{pm: "apt", pkg: "qt6-base", want: "qt6-base-dev", ok: true},
+		{pm: "apt", pkg: "qt6-m3shapes-git", want: "", ok: false},
+		{pm: "apt", pkg: "starship", want: "starship", ok: true},
+		{pm: "pacman", pkg: "starship", want: "starship", ok: true},
+		{pm: "", pkg: "starship", want: "", ok: false},
+	} {
+		got, ok := PackageNameForPM(tc.pm, tc.pkg)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("PackageNameForPM(%q, %q) = %q, %v; want %q, %v", tc.pm, tc.pkg, got, ok, tc.want, tc.ok)
+		}
+	}
+
+	s := &Snapshot{PackageManager: "apt"}
+	want := "sudo apt install bat fd-find starship"
+	if got := s.PackageInstallCommand([]string{"bat", "fd", "qt6-m3shapes-git", "starship"}); got != want {
+		t.Errorf("PackageInstallCommand() = %q; want %q", got, want)
+	}
+}
+
+func TestParsePackageNameMaps(t *testing.T) {
+	t.Run("valid mappings preserve empty values", func(t *testing.T) {
+		got, err := parsePackageNameMaps("[apt]\n\"bat\" = \"batcat\"\n\"foo\" = \"\"\n")
+		if err != nil {
+			t.Fatalf("parsePackageNameMaps() error = %v", err)
+		}
+		if got["apt"]["bat"] != "batcat" {
+			t.Errorf("apt bat = %q; want batcat", got["apt"]["bat"])
+		}
+		name, ok := got["apt"]["foo"]
+		if !ok || name != "" {
+			t.Errorf("apt foo = %q, %v; want empty string present", name, ok)
+		}
+		if _, ok := got["apt"]["missing"]; ok {
+			t.Error("unexpected missing key in apt map")
+		}
+	})
+
+	for _, tc := range []struct {
+		name string
+		data string
+	}{
+		{name: "malformed toml", data: "[apt\n"},
+		{name: "invalid package manager", data: "[APT]\n\"bat\" = \"batcat\"\n"},
+		{name: "invalid package name", data: "[apt]\n\"bad name\" = \"batcat\"\n"},
+		{name: "invalid mapped name", data: "[apt]\n\"bat\" = \"bat; rm -rf\"\n"},
+		{name: "non-string value", data: "[apt]\n\"bat\" = 1\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parsePackageNameMaps(tc.data); err == nil {
+				t.Fatal("parsePackageNameMaps() expected error")
 			}
 		})
 	}
@@ -420,6 +536,11 @@ func TestProbeOptionalDep(t *testing.T) {
 		HasPacman: false,
 		probe:     p,
 	}
+	aptSnap := &Snapshot{
+		PackageManager: "apt",
+		InstalledPkgs:  map[string]string{"fish": "3.7.0-1"},
+		probe:          p,
+	}
 
 	tests := []struct {
 		name       string
@@ -433,6 +554,7 @@ func TestProbeOptionalDep(t *testing.T) {
 		{name: "-bin matches -git variant", snap: archSnap, pkg: "ripgrep-bin", wantDetail: "14.1.0-1 (ripgrep-git)", wantOK: true},
 		{name: "base matches -bin variant", snap: archSnap, pkg: "tool", wantDetail: "2.0.0-1 (tool-bin)", wantOK: true},
 		{name: "LookPath fallback", snap: nonArchSnap, pkg: "fish", wantDetail: "/usr/bin/fish", wantOK: true},
+		{name: "apt package DB match", snap: aptSnap, pkg: "fish", wantDetail: "3.7.0-1", wantOK: true},
 		{name: "non-binary fallback", snap: nonArchSnap, pkg: "adw-gtk-theme", wantDetail: "installed", wantOK: true},
 		{name: "missing dependency", snap: nonArchSnap, pkg: "nonexistent-dep", wantDetail: "", wantOK: false},
 	}

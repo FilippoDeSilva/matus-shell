@@ -42,7 +42,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 		want          UpdatePlan
 	}{
 		{
-			name:          "non-Arch auto-skips pkg but still restarts running daemon",
+			name:          "non-pacman auto-skips pkg but still restarts running daemon",
 			hasPacman:     false,
 			skipPkg:       false,
 			daemonRunning: true,
@@ -55,7 +55,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			},
 		},
 		{
-			name:          "non-Arch with explicit --skip-pkg skips daemon restart",
+			name:          "non-pacman with explicit --skip-pkg skips daemon restart",
 			hasPacman:     false,
 			skipPkg:       true,
 			daemonRunning: true,
@@ -68,7 +68,7 @@ func TestBuildUpdatePlan(t *testing.T) {
 			},
 		},
 		{
-			name:          "non-Arch with --no-dots disables dots update",
+			name:          "non-pacman with --no-dots disables dots update",
 			hasPacman:     false,
 			skipPkg:       false,
 			daemonRunning: false,
@@ -152,14 +152,18 @@ func TestSetupAndUpdateHelpIncludeNoInstallDeps(t *testing.T) {
 	}
 }
 
-func TestNonArchUpdateHint(t *testing.T) {
-	nixHint := nonArchUpdateHint(true)
+func TestNonPacmanUpdateHint(t *testing.T) {
+	nixHint := nonPacmanUpdateHint(true, "")
 	if !strings.Contains(nixHint, "Nix install detected") || !strings.Contains(nixHint, "nix flake update matus-shell") {
-		t.Errorf("nonArchUpdateHint(true) = %q; want Nix-specific hint", nixHint)
+		t.Errorf("nonPacmanUpdateHint(true, \"\") = %q; want Nix-specific hint", nixHint)
 	}
-	otherHint := nonArchUpdateHint(false)
-	if !strings.Contains(otherHint, "Non-Arch system detected") || !strings.Contains(otherHint, "git pull && make build") {
-		t.Errorf("nonArchUpdateHint(false) = %q; want non-Arch hint", otherHint)
+	pmHint := nonPacmanUpdateHint(false, "apt")
+	if !strings.Contains(pmHint, "apt install detected") || !strings.Contains(pmHint, "git pull && make build") {
+		t.Errorf("nonPacmanUpdateHint(false, \"apt\") = %q; want PM-aware hint", pmHint)
+	}
+	otherHint := nonPacmanUpdateHint(false, "")
+	if !strings.Contains(otherHint, "No supported package manager detected") || !strings.Contains(otherHint, "git pull && make build") {
+		t.Errorf("nonPacmanUpdateHint(false, \"\") = %q; want no-PM hint", otherHint)
 	}
 }
 

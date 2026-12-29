@@ -1,0 +1,44 @@
+# Package-name mappings for install hints.
+#
+# Keys are Arch/AUR-style package names. Values are package-manager-specific
+# names. A missing key falls back to the same name; an empty string means the
+# package manager has no equivalent package.
+#
+# Only package names belong here — never full shell commands.
+
+[apt]
+# Core/runtime libraries and tools.
+"qt6-base" = "qt6-base-dev"
+"qt6-declarative" = "qt6-declarative-dev"
+"qt6-multimedia" = "qt6-multimedia-dev"
+"qt6-svg" = "qt6-svg-dev"
+"qt6-wayland" = "qt6-wayland-dev"
+"libpulse" = "libpulse0"
+"networkmanager" = "network-manager"
+"libnotify" = "libnotify-bin"
+
+# Optional feature packages.
+"cpupower" = "linux-cpupower"
+"polkit" = "polkitd"
+"libqalculate" = "qalc"
+"bluez-utils" = "bluez"
+
+# Fonts and themes.
+"ttf-jetbrains-mono-nerd" = "fonts-jetbrains-mono"
+"noto-fonts-emoji" = "fonts-noto-color-emoji"
+"bibata-cursor-theme-bin" = "bibata-cursor-theme"
+"bibata-cursor-theme" = "bibata-cursor-theme"
+
+# AUR-only packages without an apt equivalent.
+"qt6-m3shapes-git" = ""
+"skwd-deck-bin" = ""
+"skwd-paper-bin" = ""
+"skwd-deck-steamworks-bin" = ""
+"yamis-icon-theme-git" = ""
+"ttf-material-symbols-variable" = ""
+
+# Common dotfile optional dependencies.
+"fd" = "fd-find"
+"python-materialyoucolor" = ""
+
+

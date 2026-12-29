@@ -267,17 +267,23 @@ func componentIDsFromMissingDeps(missing []dots.MissingDepInfo) []string {
 	return ids
 }
 
-func printMissingOptionalDepsHint(pkgs, compIDs []string, isNixOS bool) {
+func printMissingOptionalDepsHint(pkgs, compIDs []string, env *hostenv.Snapshot) {
 	fmt.Printf("\n%s\n", tui.Paint("\033[1;33m", "Optional packages for selected dotfiles:"))
 	fmt.Printf("  %s %s\n", tui.Paint("\033[33m", "•"), strings.Join(pkgs, ", "))
-	if isNixOS {
+	if env != nil && env.IsNixOS {
 		fmt.Printf("  %s %s\n", tui.Paint("\033[2m", "nixos:"), hostenv.FormatNixOSComponentsSnippet(compIDs))
 		if slices.Contains(compIDs, "matugen") {
 			fmt.Printf("  %s programs.dconf.enable = true; # required for live gsettings updates (apply-gtk.sh)\n", tui.Paint("\033[2m", "nixos:"))
 		}
-	} else {
-		fmt.Printf("  %s Install these packages using your distribution's package manager.\n", tui.Paint("\033[2m", "hint:"))
+		return
 	}
+	if env != nil {
+		if cmd := env.PackageInstallCommand(pkgs); cmd != "" {
+			fmt.Printf("  %s %s\n", tui.Paint("\033[2m", "hint:"), cmd+" (package names may differ)")
+			return
+		}
+	}
+	fmt.Printf("  %s Install these packages using your distribution's package manager.\n", tui.Paint("\033[2m", "hint:"))
 }
 
 func formatOptionalInstallCmd(helper string, pkgs []string) string {
@@ -308,7 +314,7 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 				formatOptionalInstallCmd(env.AURHelper, pkgs),
 			)
 		} else {
-			printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
+			printMissingOptionalDepsHint(pkgs, compIDs, env)
 		}
 		return
 	}
@@ -354,7 +360,7 @@ func handleMissingOptionalDeps(chosen []dots.Component, env *hostenv.Snapshot, d
 		return
 	}
 
-	printMissingOptionalDepsHint(pkgs, compIDs, env.IsNixOS)
+	printMissingOptionalDepsHint(pkgs, compIDs, env)
 }
 
 func applyAndReport(dotsDir string, chosen []dots.Component, env *hostenv.Snapshot, opts Options, dryRun, noInstallDeps bool) int {

@@ -217,9 +217,11 @@ func collectSoftware(ctx context.Context, cfg Config, checkRemote bool) Software
 
 func collectShellInfo(ctx context.Context, cfg Config, checkRemote bool) ShellInfo {
 	isNix := cfg.IsNixInstall || cfg.InstallMethod == "nix"
-	var pkgName, pkgVer string
+	var pkgName, pkgVer, pm string
 	if !isNix {
-		pkgName, pkgVer = hostenv.Detect().MatusPackage()
+		env := hostenv.Detect()
+		pkgName, pkgVer = env.MatusPackage()
+		pm = env.PackageManager
 	}
 
 	rawLocal := resolveLocalCommit(cfg.Commit)
@@ -235,7 +237,7 @@ func collectShellInfo(ctx context.Context, cfg Config, checkRemote bool) ShellIn
 		remoteRev = dots.GitRemoteHeadRevContext(ctx, "", repoURL)
 	}
 
-	method := resolveInstallMethod(isNix, cfg.InstallMethod, pkgName)
+	method := resolveInstallMethod(isNix, cfg.InstallMethod, pkgName, pm)
 	return ShellInfo{
 		InstallMethod:  method,
 		PackageName:    pkgName,
@@ -248,7 +250,7 @@ func collectShellInfo(ctx context.Context, cfg Config, checkRemote bool) ShellIn
 	}
 }
 
-func resolveInstallMethod(isNix bool, configured, pkgName string) string {
+func resolveInstallMethod(isNix bool, configured, pkgName, pm string) string {
 	if isNix {
 		return "nix"
 	}
@@ -256,6 +258,9 @@ func resolveInstallMethod(isNix bool, configured, pkgName string) string {
 		return configured
 	}
 	if pkgName != "" {
+		if pm != "" {
+			return pm
+		}
 		return "pacman"
 	}
 	return "source"

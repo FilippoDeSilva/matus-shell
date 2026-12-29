@@ -1,11 +1,15 @@
 package hostenv
 
 import (
+	_ "embed"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
+
+	"github.com/BurntSushi/toml"
 )
 
 // Probe holds injectable OS hooks so environment detection can be tested deterministically.
@@ -60,15 +64,110 @@ func (p Probe) withDefaults() Probe {
 	return p
 }
 
-// Snapshot captures detected distro, package manager, and installed pacman packages once.
+// Snapshot captures detected distro, package manager, and installed packages once.
 type Snapshot struct {
-	Distro        string
-	IsArch        bool
-	IsNixOS       bool
-	HasPacman     bool
-	AURHelper     string
-	InstalledPkgs map[string]string
-	probe         Probe
+	Distro         string
+	IsArch         bool
+	IsNixOS        bool
+	PackageManager string
+	HasPacman      bool
+	AURHelper      string
+	InstalledPkgs  map[string]string
+	probe          Probe
+}
+
+// packageManagerSpec describes how to detect a package manager, list installed
+// packages, and format install hints. Add a row here to support a new PM.
+type packageManagerSpec struct {
+	name        string
+	detectBins  []string
+	listBin     string
+	listArgs    []string
+	parse       func(string) map[string]string
+	installHint string
+}
+
+var packageManagerSpecs = []packageManagerSpec{
+	{
+		name:       "pacman",
+		detectBins: []string{"pacman"},
+		listBin:    "pacman",
+		listArgs:   []string{"-Q"},
+		parse:      ParsePkgVersionLines,
+	},
+	{
+		name:        "apt",
+		detectBins:  []string{"apt-get", "apt"},
+		listBin:     "dpkg-query",
+		listArgs:    []string{"-W", "-f=${db:Status-Status}\t${Package}\t${Version}\n"},
+		parse:       ParseDpkgQuery,
+		installHint: "sudo apt install",
+	},
+}
+
+func detectPackageManager(p Probe) *packageManagerSpec {
+	for i := range packageManagerSpecs {
+		spec := &packageManagerSpecs[i]
+		for _, bin := range spec.detectBins {
+			if _, err := p.LookPath(bin); err == nil {
+				return spec
+			}
+		}
+	}
+	return nil
+}
+
+func packageManagerSpecByName(name string) *packageManagerSpec {
+	for i := range packageManagerSpecs {
+		if packageManagerSpecs[i].name == name {
+			return &packageManagerSpecs[i]
+		}
+	}
+	return nil
+}
+
+//go:embed distro_packages.toml
+var packageNamesTOML string
+
+var packageNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9+._@-]*$`)
+var packageManagerNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+var packageNameMaps = mustLoadPackageNameMaps()
+
+func mustLoadPackageNameMaps() map[string]map[string]string {
+	m, err := parsePackageNameMaps(packageNamesTOML)
+	if err != nil {
+		panic(fmt.Sprintf("hostenv: invalid distro_packages.toml: %v", err))
+	}
+	return m
+}
+
+// parsePackageNameMaps parses distro_packages.toml into PM -> package -> name
+// maps. Empty values are preserved so callers can distinguish "no equivalent"
+// from "same name" (missing key).
+func parsePackageNameMaps(data string) (map[string]map[string]string, error) {
+	var raw map[string]map[string]string
+	if _, err := toml.Decode(data, &raw); err != nil {
+		return nil, fmt.Errorf("decode: %w", err)
+	}
+	out := make(map[string]map[string]string, len(raw))
+	for pm, pkgs := range raw {
+		if !packageManagerNamePattern.MatchString(pm) {
+			return nil, fmt.Errorf("invalid package manager name %q", pm)
+		}
+		m := make(map[string]string, len(pkgs))
+		for pkg, name := range pkgs {
+			if !packageNamePattern.MatchString(pkg) {
+				return nil, fmt.Errorf("invalid package name %q for %s", pkg, pm)
+			}
+			if name != "" && !packageNamePattern.MatchString(name) {
+				return nil, fmt.Errorf("invalid %s package name %q for %q", pm, name, pkg)
+			}
+			m[pkg] = name
+		}
+		out[pm] = m
+	}
+	return out, nil
 }
 
 // Detect inspects the current host environment using standard library OS calls.
@@ -94,16 +193,21 @@ func DetectWith(p Probe) *Snapshot {
 		s.IsNixOS = IsNixOSDistro(osRel)
 	}
 
-	if _, err := p.LookPath("pacman"); err == nil {
-		s.HasPacman = true
-		for _, helper := range []string{"paru", "yay"} {
-			if _, err := p.LookPath(helper); err == nil {
-				s.AURHelper = helper
-				break
+	if spec := detectPackageManager(p); spec != nil {
+		s.PackageManager = spec.name
+		if spec.name == "pacman" {
+			s.HasPacman = true
+			for _, helper := range []string{"paru", "yay"} {
+				if _, err := p.LookPath(helper); err == nil {
+					s.AURHelper = helper
+					break
+				}
 			}
 		}
-		if out, err := p.RunCmd("pacman", "-Q"); err == nil {
-			s.InstalledPkgs = ParsePacmanQ(string(out))
+		if spec.listBin != "" && spec.parse != nil {
+			if out, err := p.RunCmd(spec.listBin, spec.listArgs...); err == nil {
+				s.InstalledPkgs = spec.parse(string(out))
+			}
 		}
 	}
 
@@ -153,8 +257,8 @@ func IsNixOSDistro(osRel map[string]string) bool {
 	return strings.ToLower(osRel["ID"]) == "nixos"
 }
 
-// ParsePacmanQ parses `pacman -Q` output ("<name> <version>") into a map.
-func ParsePacmanQ(output string) map[string]string {
+// ParsePkgVersionLines parses `pacman -Q` output ("<name> <version>") into a map.
+func ParsePkgVersionLines(output string) map[string]string {
 	pkgs := map[string]string{}
 	for _, line := range strings.Split(output, "\n") {
 		fields := strings.Fields(line)
@@ -163,6 +267,78 @@ func ParsePacmanQ(output string) map[string]string {
 		}
 	}
 	return pkgs
+}
+
+// ParseDpkgQuery parses `dpkg-query -W -f='${db:Status-Status}\t${Package}\t${Version}\n'`
+// output into a map of installed packages.
+func ParseDpkgQuery(output string) map[string]string {
+	pkgs := map[string]string{}
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 || fields[0] != "installed" {
+			continue
+		}
+		name := fields[1]
+		if i := strings.IndexByte(name, ':'); i >= 0 {
+			name = name[:i]
+		}
+		pkgs[name] = fields[2]
+	}
+	return pkgs
+}
+
+// PackageNameForPM maps an Arch/AUR-style package name to the detected PM's
+// package name. It returns ok=false when the PM has no equivalent package.
+func PackageNameForPM(pm, pkg string) (string, bool) {
+	if pm == "" || pkg == "" {
+		return "", false
+	}
+	if names, ok := packageNameMaps[pm]; ok {
+		if mapped, found := names[pkg]; found {
+			return mapped, mapped != ""
+		}
+	}
+	return pkg, true
+}
+
+func (s *Snapshot) packageNamesForPM(pkgs []string) []string {
+	if s == nil {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(pkgs))
+	out := make([]string, 0, len(pkgs))
+	for _, pkg := range pkgs {
+		name, ok := PackageNameForPM(s.PackageManager, pkg)
+		if !ok || name == "" {
+			continue
+		}
+		if _, dup := seen[name]; dup {
+			continue
+		}
+		seen[name] = struct{}{}
+		out = append(out, name)
+	}
+	return out
+}
+
+// PackageInstallCommand returns a package-manager install command hint for the
+// detected package manager, or "" when unknown/unsupported for hints.
+func (s *Snapshot) PackageInstallCommand(pkgs []string) string {
+	if s == nil {
+		return ""
+	}
+	spec := packageManagerSpecByName(s.PackageManager)
+	if spec == nil || spec.installHint == "" {
+		return ""
+	}
+	if len(pkgs) == 0 {
+		return spec.installHint
+	}
+	names := s.packageNamesForPM(pkgs)
+	if len(names) == 0 {
+		return ""
+	}
+	return spec.installHint + " " + strings.Join(names, " ")
 }
 
 // IsNixInstall reports whether the running binary was installed via Nix.
@@ -180,8 +356,8 @@ func IsNixInstall(method, execPath string) bool {
 	return strings.HasPrefix(resolved, "/nix/store/")
 }
 
-// FormatInstallHints builds pacman and AUR install command suggestions.
-func FormatInstallHints(missingPacman, missingAUR []string, aurHelper string) []string {
+// FormatPacmanInstallHints builds pacman and AUR install command suggestions.
+func FormatPacmanInstallHints(missingPacman, missingAUR []string, aurHelper string) []string {
 	var cmds []string
 	if len(missingPacman) > 0 {
 		cmds = append(cmds, "sudo pacman -S --needed "+strings.Join(missingPacman, " "))
@@ -225,9 +401,9 @@ func (s *Snapshot) MatchPackage(pkg string, aliases ...string) (matchedPkg, ver 
 }
 
 // ProbeOptionalDep checks whether an optional dotfile dependency is available via
-// pacman (exact or -bin/-git variant), PATH lookup, or non-binary filesystem/runtime probes.
+// the detected package manager's package DB, PATH lookup, or non-binary probes.
 func (s *Snapshot) ProbeOptionalDep(pkg string) (detail string, ok bool) {
-	if s != nil && s.HasPacman {
+	if s != nil && len(s.InstalledPkgs) > 0 {
 		if v, found := s.InstalledPkgs[pkg]; found {
 			return v, true
 		}
@@ -251,7 +427,7 @@ func (s *Snapshot) ProbeOptionalDep(pkg string) (detail string, ok bool) {
 }
 
 // ProbeNonBinaryDep detects known non-binary dotfile dependencies (GTK themes,
-// Qt6 plugins, Python libraries) on non-Arch distros such as NixOS.
+// Qt6 plugins, Python libraries) on distros without a package DB, such as NixOS.
 func (s *Snapshot) ProbeNonBinaryDep(pkg string) bool {
 	p := s.getProbe()
 	switch stripAURVariant(pkg) {

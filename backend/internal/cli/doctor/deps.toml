@@ -1,0 +1,294 @@
+# Doctor dependency manifest.
+#
+# pkg is the Arch/pacman/AUR package name used for pacman -Q matching and
+# display. bin/bin_aliases drive PATH checks on non-pacman systems. nix_hint is
+# only shown on NixOS. Keep pkg values Arch-canonical; PM-specific install names
+# live in hostenv's distro package-name manifest.
+
+[[core]]
+pkg = "quickshell"
+aliases = ["quickshell-git"]
+bin = "qs"
+required = true
+purpose = "QML shell framework"
+
+[[core]]
+pkg = "hyprland"
+aliases = ["hyprland-git"]
+bin = "hyprctl"
+required = true
+purpose = "Wayland compositor"
+nix_hint = "Enable programs.hyprland.enable = true; in your NixOS config"
+
+[[core]]
+pkg = "matugen"
+aliases = ["matugen-bin", "matugen-git"]
+bin = "matugen"
+required = true
+purpose = "Material You color generation"
+
+[[core]]
+pkg = "qt6-m3shapes-git"
+aliases = ["qt6-m3shapes"]
+aur = true
+required = true
+purpose = "Material 3 Expressive shapes"
+
+[[core]]
+pkg = "qt6-base"
+required = true
+purpose = "Qt6 core libraries"
+
+[[core]]
+pkg = "qt6-declarative"
+required = true
+purpose = "Qt6 QML/Quick runtime"
+
+[[core]]
+pkg = "qt6-multimedia"
+required = true
+purpose = "Qt6 Multimedia (QtMultimedia QML module)"
+
+[[core]]
+pkg = "qt6-svg"
+required = true
+purpose = "Qt6 SVG support"
+
+[[core]]
+pkg = "qt6-wayland"
+required = true
+purpose = "Qt6 Wayland QPA plugin"
+
+[[core]]
+pkg = "pipewire"
+bin = "pipewire"
+required = true
+purpose = "Audio server"
+nix_hint = "Enable services.pipewire.enable = true; in your NixOS config"
+
+[[core]]
+pkg = "wireplumber"
+bin = "wireplumber"
+required = true
+purpose = "PipeWire session manager"
+nix_hint = "Enable services.pipewire.wireplumber.enable = true; in your NixOS config"
+
+[[core]]
+pkg = "libpulse"
+required = true
+purpose = "PulseAudio/PipeWire client library"
+
+[[core]]
+pkg = "networkmanager"
+bin = "nmcli"
+required = true
+purpose = "Network management"
+nix_hint = "Enable networking.networkmanager.enable = true; in your NixOS config"
+
+[[core]]
+pkg = "xdg-desktop-portal-hyprland"
+aliases = ["xdg-desktop-portal-hyprland-git"]
+required = true
+purpose = "Desktop portal for Hyprland"
+
+[[core]]
+pkg = "xdg-desktop-portal-gtk"
+required = true
+purpose = "GTK Settings & file-chooser portal"
+
+[[core]]
+pkg = "gsettings-desktop-schemas"
+required = true
+purpose = "GTK/GNOME GSettings schemas (apply-gtk.sh)"
+
+[[core]]
+pkg = "xdg-utils"
+bin = "xdg-open"
+required = true
+purpose = "XDG desktop helpers"
+
+[[core]]
+pkg = "wl-clipboard"
+bin = "wl-paste"
+required = true
+purpose = "Wayland clipboard utilities"
+
+[[core]]
+pkg = "libnotify"
+bin = "notify-send"
+required = true
+purpose = "Desktop notifications"
+
+[[core]]
+pkg = "jq"
+bin = "jq"
+required = true
+purpose = "JSON CLI utility"
+
+[[core]]
+pkg = "git"
+bin = "git"
+required = true
+purpose = "matus-dots sync (setup/update)"
+
+[[core]]
+pkg = "fontconfig"
+bin = "fc-list"
+required = true
+purpose = "font discovery and cache"
+
+[[core]]
+pkg = "skwd-deck-bin"
+aliases = ["skwd-deck", "skwd-deck-git"]
+bin = "skwd-walld"
+aur = true
+required = true
+purpose = "delegated wallpaper daemon"
+
+[[core]]
+pkg = "skwd-paper-bin"
+aliases = ["skwd-paper", "skwd-paper-git"]
+bin = "skwd-paper"
+bin_aliases = ["skwd-paper-v2"]
+aur = true
+required = true
+purpose = "skwd wallpaper renderer"
+
+[[feature]]
+pkg = "skwd-deck-steamworks-bin"
+aliases = ["skwd-deck-steamworks"]
+bin = "skwd-steam"
+aur = true
+purpose = "Wallpaper Engine integration"
+
+[[feature]]
+pkg = "cava"
+bin = "cava"
+purpose = "audio visualizer"
+
+[[feature]]
+pkg = "cliphist"
+bin = "cliphist"
+purpose = "clipboard history"
+
+[[feature]]
+pkg = "wl-clip-persist"
+bin = "wl-clip-persist"
+purpose = "Wayland clipboard persistence"
+
+[[feature]]
+pkg = "gpu-screen-recorder"
+aliases = ["gpu-screen-recorder-git"]
+bin = "gpu-screen-recorder"
+purpose = "screen recording"
+nix_hint = "Enable programs.gpu-screen-recorder.enable = true; in your NixOS config"
+
+[[feature]]
+pkg = "slurp"
+bin = "slurp"
+purpose = "fallback region selector"
+
+[[feature]]
+pkg = "swappy"
+bin = "swappy"
+purpose = "screenshot annotation"
+
+[[feature]]
+pkg = "hyprsunset"
+aliases = ["hyprsunset-git"]
+bin = "hyprsunset"
+purpose = "night light"
+
+[[feature]]
+pkg = "brightnessctl"
+bin = "brightnessctl"
+purpose = "backlight control"
+
+[[feature]]
+pkg = "ddcutil"
+bin = "ddcutil"
+purpose = "external monitor DDC/CI brightness"
+nix_hint = "Enable hardware.i2c.enable = true; and add your user to the 'i2c' group in your NixOS config"
+
+[[feature]]
+pkg = "bluez"
+purpose = "Bluetooth stack"
+
+[[feature]]
+pkg = "bluez-utils"
+bin = "bluetoothctl"
+purpose = "Bluetooth utilities"
+nix_hint = "Enable hardware.bluetooth.enable = true; in your NixOS config"
+
+[[feature]]
+pkg = "cpupower"
+bin = "cpupower"
+purpose = "CPU power management"
+
+[[feature]]
+pkg = "polkit"
+bin = "pkexec"
+purpose = "privileged CPU governor switching"
+nix_hint = "Enable security.polkit.enable = true; in your NixOS config"
+
+[[feature]]
+pkg = "pciutils"
+bin = "lspci"
+purpose = "GPU vendor/model detection"
+
+[[feature]]
+pkg = "ffmpeg"
+bin = "ffmpeg"
+purpose = "animated wallpaper poster extraction"
+
+[[feature]]
+pkg = "libqalculate"
+bin = "qalc"
+purpose = "launcher calculator"
+
+[[feature]]
+pkg = "trash-cli"
+bin = "trash-put"
+purpose = "trash management"
+
+[[feature]]
+pkg = "yad"
+bin = "yad"
+purpose = "file picker dialogs"
+
+[[feature]]
+pkg = "gnome-keyring"
+bin = "gnome-keyring-daemon"
+purpose = "secrets/keyring service"
+nix_hint = "Enable services.gnome.gnome-keyring.enable = true; in your NixOS config"
+
+[[theme]]
+pkg = "ttf-material-symbols-variable"
+aliases = ["ttf-material-symbols-variable-git"]
+aur = true
+required = true
+purpose = "Material Symbols icon font"
+
+[[theme]]
+pkg = "ttf-jetbrains-mono-nerd"
+purpose = "monospace Nerd Font"
+
+[[theme]]
+pkg = "noto-fonts-emoji"
+purpose = "emoji font"
+
+[[theme]]
+pkg = "papirus-icon-theme"
+purpose = "Papirus icon theme"
+
+[[theme]]
+pkg = "bibata-cursor-theme-bin"
+aliases = ["bibata-cursor-theme"]
+aur = true
+purpose = "Bibata cursor theme"
+
+[[theme]]
+pkg = "yamis-icon-theme-git"
+aliases = ["yamis-icon-theme"]
+aur = true
+purpose = "YAMIS icon theme"

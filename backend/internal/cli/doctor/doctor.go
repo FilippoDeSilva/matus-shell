@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -8,10 +9,12 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/BurntSushi/toml"
 	"matus/internal/cli/dots"
 	"matus/internal/cli/hostenv"
 	"matus/internal/cli/tui"
@@ -54,6 +57,7 @@ type doctorReport struct {
 	Distro          string        `json:"distro"`
 	IsArch          bool          `json:"is_arch"`
 	IsNixOS         bool          `json:"is_nixos,omitempty"`
+	PackageManager  string        `json:"package_manager,omitempty"`
 	HasPacman       bool          `json:"-"`
 	AURHelper       string        `json:"aur_helper,omitempty"`
 	Checks          []doctorCheck `json:"checks"`
@@ -65,13 +69,13 @@ type doctorReport struct {
 	InstallCommands []string      `json:"install_commands,omitempty"`
 }
 
-type archDepResult struct {
+type pkgDepResult struct {
 	check   doctorCheck
 	missing bool
 	skipped bool
 }
 
-type archDep struct {
+type pkgDep struct {
 	pkg        string
 	aliases    []string
 	bin        string
@@ -82,63 +86,68 @@ type archDep struct {
 	nixHint    string
 }
 
-var coreArchDeps = []archDep{
-	{pkg: "quickshell", aliases: []string{"quickshell-git"}, bin: "qs", required: true, purpose: "QML shell framework"},
-	{pkg: "hyprland", aliases: []string{"hyprland-git"}, bin: "hyprctl", required: true, purpose: "Wayland compositor", nixHint: "Enable programs.hyprland.enable = true; in your NixOS config"},
-	{pkg: "matugen", aliases: []string{"matugen-bin", "matugen-git"}, bin: "matugen", required: true, purpose: "Material You color generation"},
-	{pkg: "qt6-m3shapes-git", aliases: []string{"qt6-m3shapes"}, aur: true, required: true, purpose: "Material 3 Expressive shapes"},
-	{pkg: "qt6-base", required: true, purpose: "Qt6 core libraries"},
-	{pkg: "qt6-declarative", required: true, purpose: "Qt6 QML/Quick runtime"},
-	{pkg: "qt6-multimedia", required: true, purpose: "Qt6 Multimedia (QtMultimedia QML module)"},
-	{pkg: "qt6-svg", required: true, purpose: "Qt6 SVG support"},
-	{pkg: "qt6-wayland", required: true, purpose: "Qt6 Wayland QPA plugin"},
-	{pkg: "pipewire", bin: "pipewire", required: true, purpose: "Audio server", nixHint: "Enable services.pipewire.enable = true; in your NixOS config"},
-	{pkg: "wireplumber", bin: "wireplumber", required: true, purpose: "PipeWire session manager", nixHint: "Enable services.pipewire.wireplumber.enable = true; in your NixOS config"},
-	{pkg: "libpulse", required: true, purpose: "PulseAudio/PipeWire client library"},
-	{pkg: "networkmanager", bin: "nmcli", required: true, purpose: "Network management", nixHint: "Enable networking.networkmanager.enable = true; in your NixOS config"},
-	{pkg: "xdg-desktop-portal-hyprland", aliases: []string{"xdg-desktop-portal-hyprland-git"}, required: true, purpose: "Desktop portal for Hyprland"},
-	{pkg: "xdg-desktop-portal-gtk", required: true, purpose: "GTK Settings & file-chooser portal"},
-	{pkg: "gsettings-desktop-schemas", required: true, purpose: "GTK/GNOME GSettings schemas (apply-gtk.sh)"},
-	{pkg: "xdg-utils", bin: "xdg-open", required: true, purpose: "XDG desktop helpers"},
-	{pkg: "wl-clipboard", bin: "wl-paste", required: true, purpose: "Wayland clipboard utilities"},
-	{pkg: "libnotify", bin: "notify-send", required: true, purpose: "Desktop notifications"},
-	{pkg: "jq", bin: "jq", required: true, purpose: "JSON CLI utility"},
-	{pkg: "git", bin: "git", required: true, purpose: "matus-dots sync (setup/update)"},
-	{pkg: "fontconfig", bin: "fc-list", required: true, purpose: "font discovery and cache"},
-	{pkg: "skwd-deck-bin", aliases: []string{"skwd-deck", "skwd-deck-git"}, bin: "skwd-walld", aur: true, required: true, purpose: "delegated wallpaper daemon"},
-	{pkg: "skwd-paper-bin", aliases: []string{"skwd-paper", "skwd-paper-git"}, bin: "skwd-paper", binAliases: []string{"skwd-paper-v2"}, aur: true, required: true, purpose: "skwd wallpaper renderer"},
+// depSpec is the TOML DTO for pkgDep; fields must be exported for toml.Decode.
+type depSpec struct {
+	Pkg        string   `toml:"pkg"`
+	Aliases    []string `toml:"aliases"`
+	Bin        string   `toml:"bin"`
+	BinAliases []string `toml:"bin_aliases"`
+	AUR        bool     `toml:"aur"`
+	Required   bool     `toml:"required"`
+	Purpose    string   `toml:"purpose"`
+	NixHint    string   `toml:"nix_hint"`
 }
 
-var featureArchDeps = []archDep{
-	{pkg: "skwd-deck-steamworks-bin", aliases: []string{"skwd-deck-steamworks"}, bin: "skwd-steam", aur: true, purpose: "Wallpaper Engine integration"},
-	{pkg: "cava", bin: "cava", purpose: "audio visualizer"},
-	{pkg: "cliphist", bin: "cliphist", purpose: "clipboard history"},
-	{pkg: "wl-clip-persist", bin: "wl-clip-persist", purpose: "Wayland clipboard persistence"},
-	{pkg: "gpu-screen-recorder", aliases: []string{"gpu-screen-recorder-git"}, bin: "gpu-screen-recorder", purpose: "screen recording", nixHint: "Enable programs.gpu-screen-recorder.enable = true; in your NixOS config"},
-	{pkg: "slurp", bin: "slurp", purpose: "fallback region selector"},
-	{pkg: "swappy", bin: "swappy", purpose: "screenshot annotation"},
-	{pkg: "hyprsunset", aliases: []string{"hyprsunset-git"}, bin: "hyprsunset", purpose: "night light"},
-	{pkg: "brightnessctl", bin: "brightnessctl", purpose: "backlight control"},
-	{pkg: "ddcutil", bin: "ddcutil", purpose: "external monitor DDC/CI brightness", nixHint: "Enable hardware.i2c.enable = true; and add your user to the 'i2c' group in your NixOS config"},
-	{pkg: "bluez", purpose: "Bluetooth stack"},
-	{pkg: "bluez-utils", bin: "bluetoothctl", purpose: "Bluetooth utilities", nixHint: "Enable hardware.bluetooth.enable = true; in your NixOS config"},
-	{pkg: "cpupower", bin: "cpupower", purpose: "CPU power management"},
-	{pkg: "polkit", bin: "pkexec", purpose: "privileged CPU governor switching", nixHint: "Enable security.polkit.enable = true; in your NixOS config"},
-	{pkg: "pciutils", bin: "lspci", purpose: "GPU vendor/model detection"},
-	{pkg: "ffmpeg", bin: "ffmpeg", purpose: "animated wallpaper poster extraction"},
-	{pkg: "libqalculate", bin: "qalc", purpose: "launcher calculator"},
-	{pkg: "trash-cli", bin: "trash-put", purpose: "trash management"},
-	{pkg: "yad", bin: "yad", purpose: "file picker dialogs"},
-	{pkg: "gnome-keyring", bin: "gnome-keyring-daemon", purpose: "secrets/keyring service", nixHint: "Enable services.gnome.gnome-keyring.enable = true; in your NixOS config"},
+//go:embed deps.toml
+var depsTOML string
+
+type depManifest struct {
+	Core    []depSpec `toml:"core"`
+	Feature []depSpec `toml:"feature"`
+	Theme   []depSpec `toml:"theme"`
 }
 
-var themeArchDeps = []archDep{
-	{pkg: "ttf-material-symbols-variable", aliases: []string{"ttf-material-symbols-variable-git"}, aur: true, required: true, purpose: "Material Symbols icon font"},
-	{pkg: "ttf-jetbrains-mono-nerd", purpose: "monospace Nerd Font"},
-	{pkg: "noto-fonts-emoji", purpose: "emoji font"},
-	{pkg: "papirus-icon-theme", purpose: "Papirus icon theme"},
-	{pkg: "bibata-cursor-theme-bin", aliases: []string{"bibata-cursor-theme"}, aur: true, purpose: "Bibata cursor theme"},
-	{pkg: "yamis-icon-theme-git", aliases: []string{"yamis-icon-theme"}, aur: true, purpose: "YAMIS icon theme"},
+var depsManifest = mustLoadDepManifest()
+
+var corePkgDeps = toPkgDeps(depsManifest.Core)
+var featurePkgDeps = toPkgDeps(depsManifest.Feature)
+var themePkgDeps = toPkgDeps(depsManifest.Theme)
+
+var depPkgNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9+._@-]*$`)
+
+func mustLoadDepManifest() depManifest {
+	var m depManifest
+	if _, err := toml.Decode(depsTOML, &m); err != nil {
+		panic(fmt.Sprintf("doctor: invalid deps.toml: %v", err))
+	}
+	for section, deps := range map[string][]depSpec{"core": m.Core, "feature": m.Feature, "theme": m.Theme} {
+		for i, dep := range deps {
+			if dep.Pkg == "" {
+				panic(fmt.Sprintf("doctor: deps.toml %s[%d] missing pkg", section, i))
+			}
+			if !depPkgNamePattern.MatchString(dep.Pkg) {
+				panic(fmt.Sprintf("doctor: deps.toml %s[%d] invalid pkg %q", section, i, dep.Pkg))
+			}
+		}
+	}
+	return m
+}
+
+func toPkgDeps(in []depSpec) []pkgDep {
+	out := make([]pkgDep, len(in))
+	for i, d := range in {
+		out[i] = pkgDep{
+			pkg:        d.Pkg,
+			aliases:    d.Aliases,
+			bin:        d.Bin,
+			binAliases: d.BinAliases,
+			aur:        d.AUR,
+			required:   d.Required,
+			purpose:    d.Purpose,
+			nixHint:    d.NixHint,
+		}
+	}
+	return out
 }
 
 func Execute(args []string, opts Options) int {
@@ -279,7 +288,7 @@ func findQMLModule(module string, searchPaths []string) (string, bool) {
 	return "", false
 }
 
-func lookPathArchDepBin(dep archDep) (string, bool) {
+func lookPathDepBin(dep pkgDep) (string, bool) {
 	if dep.bin != "" {
 		if path, err := exec.LookPath(dep.bin); err == nil {
 			return path, true
@@ -293,7 +302,7 @@ func lookPathArchDepBin(dep archDep) (string, bool) {
 	return "", false
 }
 
-func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths []string) archDepResult {
+func checkPkgDep(section string, dep pkgDep, env *hostenv.Snapshot, qmlPaths []string) pkgDepResult {
 	hasPacman := env != nil && env.HasPacman
 	isNixOS := env != nil && env.IsNixOS
 	if hasPacman {
@@ -303,8 +312,8 @@ func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths [
 				detail = fmt.Sprintf("%s (%s)", ver, matched)
 			}
 			if dep.bin != "" || len(dep.binAliases) > 0 {
-				if _, ok := lookPathArchDepBin(dep); !ok {
-					return archDepResult{
+				if _, ok := lookPathDepBin(dep); !ok {
+					return pkgDepResult{
 						check: doctorCheck{
 							Section: section,
 							Name:    dep.pkg,
@@ -316,7 +325,7 @@ func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths [
 					}
 				}
 			}
-			return archDepResult{
+			return pkgDepResult{
 				check: doctorCheck{
 					Section: section,
 					Name:    dep.pkg,
@@ -335,7 +344,7 @@ func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths [
 			if hasPacman {
 				detail = fmt.Sprintf("%s (manual QML module)", qmldir)
 			}
-			return archDepResult{
+			return pkgDepResult{
 				check: doctorCheck{
 					Section: section,
 					Name:    dep.pkg,
@@ -351,7 +360,7 @@ func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths [
 			if isNixOS {
 				hint = "Use the matus-shell flake package or 'nix develop' so QML_IMPORT_PATH includes m3shapes"
 			}
-			return archDepResult{
+			return pkgDepResult{
 				check: doctorCheck{
 					Section: section,
 					Name:    dep.pkg,
@@ -368,11 +377,11 @@ func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths [
 
 	if !hasPacman {
 		if dep.bin == "" && len(dep.binAliases) == 0 {
-			// Arch-only library/meta package without a binary check; skip cleanly on non-Arch.
-			return archDepResult{skipped: true}
+			// Package-manager-only library/meta package without a binary check; skip cleanly without a package DB.
+			return pkgDepResult{skipped: true}
 		}
-		if path, ok := lookPathArchDepBin(dep); ok {
-			return archDepResult{
+		if path, ok := lookPathDepBin(dep); ok {
+			return pkgDepResult{
 				check: doctorCheck{
 					Section: section,
 					Name:    dep.pkg,
@@ -396,7 +405,7 @@ func checkArchDep(section string, dep archDep, env *hostenv.Snapshot, qmlPaths [
 	if isNixOS && dep.nixHint != "" {
 		hint = dep.nixHint
 	}
-	return archDepResult{
+	return pkgDepResult{
 		check: doctorCheck{
 			Section: section,
 			Name:    dep.pkg,
@@ -427,33 +436,38 @@ func runDoctor(getRuntime func() RuntimeInfo) doctorReport {
 	qmlPaths := defaultQMLModuleSearchPaths()
 	missingPacmanSet := map[string]bool{}
 	missingAURSet := map[string]bool{}
-	recordDep := func(section string, deps []archDep) {
+	missingPMSet := map[string]bool{}
+	recordDep := func(section string, deps []pkgDep) {
 		for _, dep := range deps {
-			res := checkArchDep(section, dep, env, qmlPaths)
+			res := checkPkgDep(section, dep, env, qmlPaths)
 			if res.skipped {
 				continue
 			}
 			report.Checks = append(report.Checks, res.check)
-			if res.missing && env.HasPacman {
-				if dep.aur {
-					missingAURSet[dep.pkg] = true
-				} else {
-					missingPacmanSet[dep.pkg] = true
+			if res.missing {
+				if env.HasPacman {
+					if dep.aur {
+						missingAURSet[dep.pkg] = true
+					} else {
+						missingPacmanSet[dep.pkg] = true
+					}
+				} else if env.PackageManager != "" && env.PackageManager != "pacman" {
+					missingPMSet[dep.pkg] = true
 				}
 			}
 		}
 	}
 
 	// 2. Core Packages
-	recordDep("Core Packages", coreArchDeps)
+	recordDep("Core Packages", corePkgDeps)
 
 	// 3. Feature Packages
-	recordDep("Feature Packages", featureArchDeps)
+	recordDep("Feature Packages", featurePkgDeps)
 
 	// 4. Fonts & Themes
 	const secFonts = "Fonts & Themes"
 	report.Checks = append(report.Checks, checkFonts(secFonts, report.IsNixOS)...)
-	recordDep(secFonts, themeArchDeps)
+	recordDep(secFonts, themePkgDeps)
 
 	// 5. Shell & Runtime
 	report.Checks = append(report.Checks, checkRuntime("Shell & Runtime", getRuntime)...)
@@ -488,7 +502,15 @@ func runDoctor(getRuntime func() RuntimeInfo) doctorReport {
 	}
 	sort.Strings(report.MissingPacman)
 	sort.Strings(report.MissingAUR)
-	report.InstallCommands = hostenv.FormatInstallHints(report.MissingPacman, report.MissingAUR, report.AURHelper)
+	report.InstallCommands = hostenv.FormatPacmanInstallHints(report.MissingPacman, report.MissingAUR, report.AURHelper)
+	var missingPM []string
+	for pkg := range missingPMSet {
+		missingPM = append(missingPM, pkg)
+	}
+	sort.Strings(missingPM)
+	if cmd := env.PackageInstallCommand(missingPM); cmd != "" {
+		report.InstallCommands = append(report.InstallCommands, cmd)
+	}
 	if report.IsNixOS && len(dotfileMissingCompIDs) > 0 {
 		report.InstallCommands = append(report.InstallCommands, hostenv.FormatNixOSComponentsSnippet(dotfileMissingCompIDs))
 	}
@@ -596,6 +618,7 @@ func checkEnvironment(report *doctorReport, env *hostenv.Snapshot) {
 		report.Distro = env.Distro
 		report.IsArch = env.IsArch
 		report.IsNixOS = env.IsNixOS
+		report.PackageManager = env.PackageManager
 		report.HasPacman = env.HasPacman
 		report.AURHelper = env.AURHelper
 	}
@@ -617,20 +640,27 @@ func checkEnvironment(report *doctorReport, env *hostenv.Snapshot) {
 		})
 	} else {
 		distroName := report.Distro
-		detailFmt := "%s (non-Arch / manual install mode — pacman not found)"
-		if report.IsNixOS {
-			if distroName == "" {
+		if distroName == "" {
+			if report.IsNixOS {
 				distroName = "NixOS"
+			} else {
+				distroName = "unknown"
 			}
-			detailFmt = "%s (NixOS — checking PATH, QML modules, fonts, and shaders)"
-		} else if distroName == "" {
-			distroName = "unknown"
+		}
+		var detail string
+		switch {
+		case report.IsNixOS:
+			detail = fmt.Sprintf("%s (NixOS — checking PATH, QML modules, fonts, and shaders)", distroName)
+		case report.PackageManager != "":
+			detail = fmt.Sprintf("%s (%s detected — checking PATH, QML modules, fonts, and shaders)", distroName, report.PackageManager)
+		default:
+			detail = fmt.Sprintf("%s (manual install mode — no package manager detected)", distroName)
 		}
 		report.Checks = append(report.Checks, doctorCheck{
 			Section: secEnv,
 			Name:    "distro",
 			Status:  statusOK,
-			Detail:  fmt.Sprintf(detailFmt, distroName),
+			Detail:  detail,
 		})
 		if report.IsNixOS {
 			if c := checkNixOSDconf(secEnv, exec.LookPath); c != nil {

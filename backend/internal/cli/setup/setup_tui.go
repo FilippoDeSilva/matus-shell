@@ -502,6 +502,8 @@ func (m setupModel) View() string {
 			note = fmt.Sprintf("Will auto-install via %s -S --needed after applying dotfiles.", env.AURHelper)
 		case env.IsNixOS:
 			note = "On NixOS, add these via programs.matus-shell.dots.components = [ ... ];"
+		case env.PackageManager != "":
+			note = fmt.Sprintf("Install these via %s (package names may differ).", env.PackageInstallCommand(nil))
 		case env.HasPacman:
 			note = "No AUR helper found — install manually via <paru|yay> -S --needed."
 		default:

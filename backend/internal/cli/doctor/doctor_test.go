@@ -170,12 +170,12 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 	}
 	tmpEmpty := t.TempDir()
 
-	m3Dep := archDep{pkg: "qt6-m3shapes-git", aliases: []string{"qt6-m3shapes"}, aur: true, required: true, purpose: "Material 3 Expressive shapes"}
-	libDep := archDep{pkg: "qt6-base", required: true, purpose: "Qt6 core libraries"}
+	m3Dep := pkgDep{pkg: "qt6-m3shapes-git", aliases: []string{"qt6-m3shapes"}, aur: true, required: true, purpose: "Material 3 Expressive shapes"}
+	libDep := pkgDep{pkg: "qt6-base", required: true, purpose: "Qt6 core libraries"}
 
 	tests := []struct {
 		name        string
-		dep         archDep
+		dep         pkgDep
 		installed   map[string]string
 		hasPacman   bool
 		isNixOS     bool
@@ -236,7 +236,7 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 		},
 		{
 			name: "NixOS missing host service dep emits nixHint",
-			dep: archDep{
+			dep: pkgDep{
 				pkg:     "gnome-keyring",
 				bin:     "definitely-not-a-real-binary-matus-test",
 				purpose: "secrets/keyring service",
@@ -250,7 +250,7 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 		},
 		{
 			name: "non-NixOS missing dep does not emit nixHint",
-			dep: archDep{
+			dep: pkgDep{
 				pkg:     "gnome-keyring",
 				bin:     "definitely-not-a-real-binary-matus-test",
 				purpose: "secrets/keyring service",
@@ -270,7 +270,7 @@ func TestCheckArchDepNonArchAndM3Shapes(t *testing.T) {
 				IsNixOS:       tc.isNixOS,
 				InstalledPkgs: tc.installed,
 			}
-			res := checkArchDep("Core Packages", tc.dep, env, tc.qmlPaths)
+			res := checkPkgDep("Core Packages", tc.dep, env, tc.qmlPaths)
 			if res.skipped != tc.wantSkipped {
 				t.Fatalf("skipped = %v; want %v (chk=%+v)", res.skipped, tc.wantSkipped, res.check)
 			}
@@ -345,7 +345,47 @@ func TestFormatDoctorDistroLabel(t *testing.T) {
 	}
 }
 
-func TestLookPathArchDepBin(t *testing.T) {
+func TestCheckEnvironmentPackageManagerDetail(t *testing.T) {
+	tests := []struct {
+		name string
+		env  *hostenv.Snapshot
+		want string
+	}{
+		{
+			name: "apt-based distro",
+			env:  &hostenv.Snapshot{Distro: "Kali GNU/Linux Rolling", PackageManager: "apt"},
+			want: "Kali GNU/Linux Rolling (apt detected — checking PATH, QML modules, fonts, and shaders)",
+		},
+		{
+			name: "NixOS fallback",
+			env:  &hostenv.Snapshot{IsNixOS: true},
+			want: "NixOS (NixOS — checking PATH, QML modules, fonts, and shaders)",
+		},
+		{
+			name: "no package manager",
+			env:  &hostenv.Snapshot{Distro: "Generic Linux"},
+			want: "Generic Linux (manual install mode — no package manager detected)",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var report doctorReport
+			checkEnvironment(&report, tc.env)
+			for _, c := range report.Checks {
+				if c.Name == "distro" {
+					if c.Detail != tc.want {
+						t.Fatalf("distro detail = %q; want %q", c.Detail, tc.want)
+					}
+					return
+				}
+			}
+			t.Fatal("distro check not found")
+		})
+	}
+}
+
+func TestLookPathDepBin(t *testing.T) {
 	writeExec := func(dir, name string) string {
 		t.Helper()
 		p := filepath.Join(dir, name)
@@ -355,7 +395,7 @@ func TestLookPathArchDepBin(t *testing.T) {
 		return p
 	}
 
-	dep := archDep{pkg: "skwd-paper-bin", bin: "skwd-paper", binAliases: []string{"skwd-paper-v2"}}
+	dep := pkgDep{pkg: "skwd-paper-bin", bin: "skwd-paper", binAliases: []string{"skwd-paper-v2"}}
 
 	tests := []struct {
 		name    string
@@ -377,12 +417,12 @@ func TestLookPathArchDepBin(t *testing.T) {
 			}
 			t.Setenv("PATH", dir)
 
-			gotPath, gotOK := lookPathArchDepBin(dep)
+			gotPath, gotOK := lookPathDepBin(dep)
 			if gotOK != tc.wantOK {
-				t.Fatalf("lookPathArchDepBin() ok = %v; want %v (path=%q)", gotOK, tc.wantOK, gotPath)
+				t.Fatalf("lookPathDepBin() ok = %v; want %v (path=%q)", gotOK, tc.wantOK, gotPath)
 			}
 			if tc.wantOK && filepath.Base(gotPath) != tc.wantBin {
-				t.Errorf("lookPathArchDepBin() base = %q; want %q", filepath.Base(gotPath), tc.wantBin)
+				t.Errorf("lookPathDepBin() base = %q; want %q", filepath.Base(gotPath), tc.wantBin)
 			}
 		})
 	}
@@ -539,5 +579,34 @@ func TestPrintDoctorReportPlainText(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("printDoctorReport() missing %q:\n%s", want, out)
 		}
+	}
+}
+
+func TestDepManifestLoads(t *testing.T) {
+	if len(corePkgDeps) != 24 || len(featurePkgDeps) != 20 || len(themePkgDeps) != 6 {
+		t.Fatalf("dep counts = core:%d feature:%d theme:%d; want 24/20/6", len(corePkgDeps), len(featurePkgDeps), len(themePkgDeps))
+	}
+
+	var skwdPaper *pkgDep
+	for i := range corePkgDeps {
+		if corePkgDeps[i].pkg == "skwd-paper-bin" {
+			skwdPaper = &corePkgDeps[i]
+		}
+	}
+	if skwdPaper == nil {
+		t.Fatal("skwd-paper-bin missing from core deps")
+	}
+	if skwdPaper.bin != "skwd-paper" || len(skwdPaper.binAliases) != 1 || skwdPaper.binAliases[0] != "skwd-paper-v2" || !skwdPaper.aur || !skwdPaper.required {
+		t.Errorf("skwd-paper-bin fields = %+v; want bin/aliases/aur/required preserved", *skwdPaper)
+	}
+
+	var gnomeKeyring *pkgDep
+	for i := range featurePkgDeps {
+		if featurePkgDeps[i].pkg == "gnome-keyring" {
+			gnomeKeyring = &featurePkgDeps[i]
+		}
+	}
+	if gnomeKeyring == nil || gnomeKeyring.nixHint == "" {
+		t.Fatalf("gnome-keyring nix_hint not preserved: %+v", gnomeKeyring)
 	}
 }

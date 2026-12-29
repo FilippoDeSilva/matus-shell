@@ -26,7 +26,7 @@ Options:
 `
 
 // buildUpdatePlan builds the non-interactive update plan.
-// On non-Arch systems without pacman, package upgrades are auto-skipped,
+// On systems without pacman, package upgrades are auto-skipped,
 // but a running daemon is still restarted unless the user passed --skip-pkg.
 func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots string) UpdatePlan {
 	return UpdatePlan{
@@ -36,11 +36,14 @@ func buildUpdatePlan(hasPacman, skipPkg, daemonRunning bool, helper, wantDots st
 	}
 }
 
-func nonArchUpdateHint(isNix bool) string {
+func nonPacmanUpdateHint(isNix bool, pm string) string {
 	if isNix {
 		return "Nix install detected: skipping package update (run 'nix flake update matus-shell' and rebuild to update matus-shell)."
 	}
-	return "Non-Arch system detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell)."
+	if pm != "" {
+		return fmt.Sprintf("%s install detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell).", pm)
+	}
+	return "No supported package manager detected: skipping package update (run 'git pull && make build' in your clone to update matus-shell)."
 }
 
 func buildSystemUpdateArgs(pkgName string) []string {
@@ -98,7 +101,7 @@ func RunUpdate(args []string, opts Options) int {
 	if !env.HasPacman && !skipPkg {
 		fmt.Printf("%s %s\n",
 			tui.Paint("\033[36m", "◆"),
-			nonArchUpdateHint(opts.IsNixInstall),
+			nonPacmanUpdateHint(opts.IsNixInstall, env.PackageManager),
 		)
 	}
 
