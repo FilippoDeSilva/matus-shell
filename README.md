@@ -129,6 +129,8 @@ nix run github:shreudi/matus-shell
 
 ### Install the dependencies via your distro's package manager (package names vary):
 
+> Debian/Ubuntu and other apt-based distros are supported: `matus doctor` detects `apt`/`dpkg-query` and prints a ready-to-run `sudo apt install …` command with translated package names. The names below are Arch-style; doctor and setup map them per package manager.
+
 **Core**
 
 - Shell & compositor - `quickshell`, `hyprland`, `matugen`
