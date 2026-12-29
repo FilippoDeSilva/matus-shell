@@ -95,12 +95,14 @@ ShaderEffect {
         blurMax: root.blur
     }
 
-    Item {
+    Rectangle {
         id: emptyTexture
 
         width: 1
         height: 1
-        visible: false
-        layer.enabled: false
+        color: "transparent"
+        opacity: 0
+        layer.enabled: true
+        layer.textureSize: Qt.size(1, 1)
     }
 }

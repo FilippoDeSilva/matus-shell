@@ -602,13 +602,15 @@ Item {
         }
     }
 
-    Item {
+    Rectangle {
         id: noBackdrop
 
         width: 1
         height: 1
-        visible: false
-        layer.enabled: false
+        color: "transparent"
+        opacity: 0
+        layer.enabled: true
+        layer.textureSize: Qt.size(1, 1)
     }
 
     // Disjoint quad pool covering only active frame strips and shapes.

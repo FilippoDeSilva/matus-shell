@@ -34,7 +34,7 @@ Item {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false
-        layer.enabled: root.active && root.wallpaperUrl !== "" && status === Image.Ready
+        layer.enabled: root.active && root.wallpaperUrl !== ""
         layer.mipmap: true
         layer.smooth: true
         layer.textureSize: root.kept
@@ -44,7 +44,7 @@ Item {
         id: frostLoader
 
         anchors.fill: parent
-        active: root.active && root.preblur && !root.direct && root.wallpaperUrl !== "" && wallpaperImage.status === Image.Ready && root.width > 0 && root.height > 0
+        active: root.active && root.preblur && !root.direct && root.wallpaperUrl !== "" && root.width > 0 && root.height > 0
         visible: false
 
         sourceComponent: MultiEffect {
