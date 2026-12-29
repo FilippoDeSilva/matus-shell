@@ -17,7 +17,20 @@ Item {
     property int previewDirection: 0
     readonly property string currentPath: MatusConfig.wallpaper.path
 
-    property int selectedDirectoryIndex: 0
+    // Derived from persisted MatusConfig.wallpaper.activeDirectory (0 if unset/missing).
+    readonly property int selectedDirectoryIndex: {
+        var dirs = root.directories
+        if (dirs.length === 0)
+            return 0
+        var active = cleanPath(MatusConfig.wallpaper.activeDirectory)
+        if (!active)
+            return 0
+        for (var i = 0; i < dirs.length; i++) {
+            if (cleanPath(dirs[i]) === active)
+                return i
+        }
+        return 0
+    }
     // Normalized user-added directories (file:// stripped for internal use).
     readonly property var directories: {
         var dirs = MatusConfig.wallpaper.directories
@@ -423,26 +436,37 @@ Item {
         }
         dirs.push(clean)
         MatusConfig.wallpaper.directories = dirs
-        root.selectedDirectoryIndex = dirs.length - 1
+        MatusConfig.wallpaper.activeDirectory = clean
         root._syncLibraryFolders(dirs)
         MatusLogger.log("Wp", "Added wallpaper dir: " + clean)
     }
 
-    // Clamps selectedDirectoryIndex.
+    // Clamps activeDirectory to the nearest remaining entry, or clears it when empty.
     function removeDirectory(index) {
         var dirs = MatusConfig.wallpaper.directories.slice()
         if (index < 0 || index >= dirs.length)
             return
+        var currentIndex = root.selectedDirectoryIndex
         dirs.splice(index, 1)
         MatusConfig.wallpaper.directories = dirs
-        root.selectedDirectoryIndex = Math.max(0, Math.min(root.selectedDirectoryIndex, dirs.length - 1))
+        if (dirs.length === 0) {
+            MatusConfig.wallpaper.activeDirectory = ""
+        } else {
+            var nextIndex = Math.max(0, Math.min(currentIndex, dirs.length - 1))
+            MatusConfig.wallpaper.activeDirectory = cleanPath(dirs[nextIndex])
+        }
         root._syncLibraryFolders(dirs)
         MatusLogger.log("Wp", "Removed wallpaper dir at index " + index)
     }
 
     function selectDirectory(index) {
         var dirs = root.directories
-        root.selectedDirectoryIndex = Math.max(0, Math.min(index, dirs.length - 1))
+        if (dirs.length === 0) {
+            MatusConfig.wallpaper.activeDirectory = ""
+            return
+        }
+        var nextIndex = Math.max(0, Math.min(index, dirs.length - 1))
+        MatusConfig.wallpaper.activeDirectory = cleanPath(dirs[nextIndex])
     }
 
     // Persists path, refreshes the current-wallpaper symlink, and regenerates

@@ -1039,6 +1039,7 @@ Item {
                 property bool enabled: true
                 property string path: ""
                 property var directories: []
+                property string activeDirectory: ""
                 property string weWorkshopDir: ""
                 property string transition: "fade"
                 property string skwdTransition: "fade"
