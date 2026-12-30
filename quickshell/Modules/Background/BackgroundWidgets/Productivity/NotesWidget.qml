@@ -624,74 +624,69 @@ BackgroundWidgetRoot {
                         }
                     }
 
-                    // Cards List View
-                    ListView {
-                        id: notesListView
-
-                        visible: MatusNotesService.notes.length > 0
+                    // Cards List & Empty State
+                    Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        clip: true
-                        layer.enabled: notesListView.visibleArea.heightRatio < 0.999
-                        layer.smooth: true
-                        layer.textureSize: Qt.size(Math.round(width * root.widgetScale), Math.round(height * root.widgetScale))
-                        layer.effect: MatusFadeEffect {
-                            view: notesListView
-                        }
-                        spacing: 6
-                        model: ScriptModel {
-                            objectProp: "id"
-                            values: MatusNotesService.notes
-                        }
 
-                        delegate: NoteCardDelegate {
-                            required property var modelData
-                            required property int index
+                        ListView {
+                            id: notesListView
 
-                            width: notesListView.width
-                            noteData: modelData
-                            onCardClicked: root.openNote(modelData)
-                            onPinClicked: MatusNotesService.togglePin(modelData.id)
-                            onDeleteClicked: MatusNotesService.removeNote(modelData.id)
-                        }
+                            anchors.fill: parent
+                            visible: MatusNotesService.notes.length > 0
+                            clip: true
+                            layer.enabled: notesListView.visibleArea.heightRatio < 0.999
+                            layer.smooth: true
+                            layer.textureSize: Qt.size(Math.round(width * root.widgetScale), Math.round(height * root.widgetScale))
+                            layer.effect: MatusFadeEffect {
+                                view: notesListView
+                            }
+                            spacing: 6
+                            model: ScriptModel {
+                                objectProp: "id"
+                                values: MatusNotesService.notes
+                            }
 
-                        ScrollBar.vertical: MatusScrollBar {
-                            flickable: notesListView
-                        }
+                            delegate: NoteCardDelegate {
+                                required property var modelData
+                                required property int index
 
-                        MatusTrackpadWheel {
-                            flickable: notesListView
-                        }
-                    }
+                                width: notesListView.width
+                                noteData: modelData
+                                onCardClicked: root.openNote(modelData)
+                                onPinClicked: MatusNotesService.togglePin(modelData.id)
+                                onDeleteClicked: MatusNotesService.removeNote(modelData.id)
+                            }
 
-                    // Empty State
-                    ColumnLayout {
-                        visible: MatusNotesService.notes.length === 0
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.alignment: Qt.AlignCenter
-                        spacing: 6
+                            ScrollBar.vertical: MatusScrollBar {
+                                flickable: notesListView
+                            }
 
-                        MatusIcon {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "edit_note"
-                            font.pixelSize: 38
-                            color: Theming.withAlpha(root.onSurface, 0.28)
+                            MatusTrackpadWheel {
+                                flickable: notesListView
+                            }
                         }
 
-                        MatusText {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "No notes yet"
-                            size: Theming.fontSizeNormal
-                            weight: MatusText.Weight.Medium
-                            color: Theming.withAlpha(root.onSurface, 0.50)
-                        }
+                        // Empty State
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            visible: MatusNotesService.notes.length === 0
+                            spacing: 6
 
-                        MatusText {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "Tap + to create a note"
-                            size: Theming.fontSizeSmallie
-                            color: Theming.withAlpha(root.onSurface, 0.35)
+                            MatusIcon {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: "edit_note"
+                                font.pixelSize: 38
+                                color: Theming.withAlpha(root.onSurface, 0.28)
+                            }
+
+                            MatusText {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: "No notes yet"
+                                size: Theming.fontSizeNormal
+                                weight: MatusText.Weight.Medium
+                                color: Theming.withAlpha(root.onSurface, 0.50)
+                            }
                         }
                     }
                 }
