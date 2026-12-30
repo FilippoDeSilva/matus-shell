@@ -184,10 +184,10 @@ func TestBuildTerminalArgs(t *testing.T) {
 			want:      []string{"--class", "matus-update", "--title", "Matus Update", "/usr/bin/fish", "-C", `function fish_greeting; end; "$MATUS_BIN" update`},
 		},
 		{
-			name:      "alacritty with bash execs interactive shell",
+			name:      "alacritty with bash runs interactive -c and pauses",
 			termPath:  "/usr/bin/alacritty",
 			userShell: "/bin/bash",
-			want:      []string{"--class", "matus-update", "--title", "Matus Update", "-e", "sh", "-c", `"$MATUS_BIN" update; exec "$1" -i`, "_", "/bin/bash"},
+			want:      []string{"--class", "matus-update", "--title", "Matus Update", "-e", "/bin/bash", "-i", "-c", `"$MATUS_BIN" update; rc=$?; printf '\nFinished (exit %d). Press Enter to close... ' "$rc"; read -r _`},
 		},
 		{
 			name:      "ghostty uses reverse-dns class and -e",
@@ -216,5 +216,24 @@ func TestBuildTerminalArgs(t *testing.T) {
 				t.Errorf("got %q\nwant %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestResolveUpdateShell(t *testing.T) {
+	withFish := func(name string) (string, error) {
+		if name == "fish" {
+			return "/usr/bin/fish", nil
+		}
+		return "", errors.New("not found")
+	}
+	withoutFish := func(string) (string, error) {
+		return "", errors.New("not found")
+	}
+
+	if got := resolveUpdateShell("/usr/bin/zsh", withFish); got != "/usr/bin/fish" {
+		t.Errorf("with fish = %q, want /usr/bin/fish", got)
+	}
+	if got := resolveUpdateShell("/usr/bin/zsh", withoutFish); got != "/usr/bin/zsh" {
+		t.Errorf("without fish = %q, want /usr/bin/zsh", got)
 	}
 }

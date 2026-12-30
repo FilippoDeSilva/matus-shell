@@ -108,7 +108,8 @@ func launchUpdateTerminal() updateStartResult {
 		}
 	}
 
-	args := buildTerminalArgs(termPath, os.Getenv("SHELL"))
+	userShell := resolveUpdateShell(os.Getenv("SHELL"), exec.LookPath)
+	args := buildTerminalArgs(termPath, userShell)
 	cmd := exec.Command(termPath, args...)
 	cmd.Env = append(os.Environ(), "MATUS_BIN="+matusBin)
 	// Detach into its own session so `matus update` restarting the daemon
@@ -160,6 +161,15 @@ func resolveMatusBinary(executable func() (string, error), lookPath func(string)
 	return "", fmt.Errorf("Could not find matus executable")
 }
 
+// resolveUpdateShell prefers fish across all terminals when installed, falling
+// back to the user's login $SHELL otherwise.
+func resolveUpdateShell(envShell string, lookPath func(string) (string, error)) string {
+	if fish, err := lookPath("fish"); err == nil && fish != "" {
+		return fish
+	}
+	return envShell
+}
+
 func buildShellArgs(userShell string) []string {
 	shellPath := strings.TrimSpace(userShell)
 	base := filepath.Base(shellPath)
@@ -169,10 +179,11 @@ func buildShellArgs(userShell string) []string {
 		// the screen in fish_greeting do not wipe the update output afterwards.
 		return []string{shellPath, "-C", `function fish_greeting; end; "$MATUS_BIN" update`}
 	case "bash", "zsh":
+		// Run interactively (-i) so rc colors load before update, then pause instead
+		// of exec'ing a fresh shell whose rc file may call `clear`.
 		return []string{
-			"sh", "-c",
-			`"$MATUS_BIN" update; exec "$1" -i`,
-			"_", shellPath,
+			shellPath, "-i", "-c",
+			`"$MATUS_BIN" update; rc=$?; printf '\nFinished (exit %d). Press Enter to close... ' "$rc"; read -r _`,
 		}
 	default:
 		return []string{
