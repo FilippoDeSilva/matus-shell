@@ -15,6 +15,7 @@ Item {
     // Material shape value to preview as a silhouette (shape mode, wins over entry)
     property string shapeName: ""
     property bool previewActive: false
+    property bool fill: false
 
     property var _item: null
     property var _incubator: null
@@ -23,10 +24,10 @@ Item {
     property bool _rebuildPending: false
     property bool _destroyed: false
 
-    readonly property real _pw: root._item ? (root._item.implicitWidth > 0 ? root._item.implicitWidth : root._item.width) : 0
-    readonly property real _ph: root._item ? (root._item.implicitHeight > 0 ? root._item.implicitHeight : root._item.height) : 0
+    readonly property real _pw: root.fill ? root.width : (root._item ? (root._item.implicitWidth > 0 ? root._item.implicitWidth : root._item.width) : 0)
+    readonly property real _ph: root.fill ? root.height : (root._item ? (root._item.implicitHeight > 0 ? root._item.implicitHeight : root._item.height) : 0)
     readonly property real _scale: {
-        if (root._pw <= 0 || root._ph <= 0 || root.width <= 0 || root.height <= 0)
+        if (root.fill || root._pw <= 0 || root._ph <= 0 || root.width <= 0 || root.height <= 0)
             return 1.0
         return Math.min(1.0, root.width / root._pw, root.height / root._ph)
     }
@@ -73,6 +74,10 @@ Item {
             if (readyItem) {
                 readyItem.x = 0
                 readyItem.y = 0
+                if (root.fill) {
+                    readyItem.width = Qt.binding(() => scaler.width)
+                    readyItem.height = Qt.binding(() => scaler.height)
+                }
                 root._item = readyItem
             }
             return
@@ -97,6 +102,10 @@ Item {
                 if (obj) {
                     obj.x = 0
                     obj.y = 0
+                    if (root.fill) {
+                        obj.width = Qt.binding(() => scaler.width)
+                        obj.height = Qt.binding(() => scaler.height)
+                    }
                     root._item = obj
                 }
             } else if (status === Component.Error) {

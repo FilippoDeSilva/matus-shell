@@ -117,8 +117,11 @@ Rectangle {
                 color: card._wellColor
 
                 BackgroundWidgetPreview {
+                    readonly property bool _isVisualiser: card.entry !== null && card.entry.id === "visualiser"
+
                     anchors.fill: parent
-                    anchors.margins: Math.round(10 * Theming.paddingMultiplier)
+                    anchors.margins: _isVisualiser ? 0 : Math.round(10 * Theming.paddingMultiplier)
+                    fill: _isVisualiser
                     catalog: card.catalog
                     entry: card.entry
                     previewActive: card.previewsLive
