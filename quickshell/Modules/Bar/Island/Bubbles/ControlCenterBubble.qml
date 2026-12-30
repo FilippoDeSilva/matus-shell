@@ -62,22 +62,32 @@ IslandBubble {
             }
 
             BubbleIconMorph {
+                id: bubbleIcon
+
                 anchors.centerIn: parent
                 iconName: root.isRecording ? (root.isPaused ? "pause" : "radio_button_checked") : "tune"
                 iconFill: root.isMaterial ? 1 : 0
                 iconSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
                 iconColor: root.isMaterial ? root.materialIconColor : (root.isRecording ? root._recordRed : Theming.withAlpha(Theming.surfaceOn, Theming.opacityNearFull))
 
-                SequentialAnimation on opacity {
+                SequentialAnimation {
+                    id: blinkAnim
+
                     running: root.visible && root.isRecording && !root.isPaused
                     loops: Animation.Infinite
+                    onRunningChanged: if (!running)
+                        bubbleIcon.opacity = 1.0
 
                     MatusAnim {
+                        target: bubbleIcon
+                        property: "opacity"
                         type: MatusAnim.StandardLarge
                         to: Theming.opacityDisabled
                     }
 
                     MatusAnim {
+                        target: bubbleIcon
+                        property: "opacity"
                         type: MatusAnim.StandardLarge
                         to: 1.0
                     }
