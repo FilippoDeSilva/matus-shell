@@ -79,6 +79,11 @@ float quadraticSpline(float u) {
     return 0.5 * (1.0 - t) * (1.0 - t) * p0 + (0.5 + t - t * t) * p1 + 0.5 * t * t * p2;
 }
 
+vec3 saturateRgb(vec3 c, float amount) {
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return clamp(mix(vec3(luma), c, amount), 0.0, 1.0);
+}
+
 void main() {
     int n = ubuf.barCount;
     if (n < 1 || ubuf.qt_Opacity <= 0.001 || ubuf.maxLevel <= 0.001) {
@@ -143,13 +148,15 @@ void main() {
         float gradT = clamp(fromEdge / max(drawDepth, 0.001), 0.0, 1.0);
         vec4 waveColor = mix(ubuf.colorMain, ubuf.colorAlt, gradT);
 
+        vec3 rawAlt = ubuf.colorAlt.a > 0.001 ? clamp(ubuf.colorAlt.rgb / ubuf.colorAlt.a, 0.0, 1.0) : vec3(0.0);
+        vec3 strokeRgb = saturateRgb(rawAlt, 1.35);
+
         if (!glowOn) {
             float strokeMask = 1.0 - smoothstep(1.0, 3.0, absPerp);
-            vec4 strokeColor = ubuf.colorAlt;
             float fillAlpha = fillMask * waveColor.a * 0.7;
-            float strokeAlpha = strokeMask * strokeColor.a * 0.9;
+            float strokeAlpha = strokeMask * min(1.0, ubuf.colorAlt.a * 1.35);
             float alpha = max(fillAlpha, strokeAlpha) * ubuf.qt_Opacity;
-            vec3 rgb = mix(waveColor.rgb, strokeColor.rgb, strokeMask);
+            vec3 rgb = mix(waveColor.rgb, strokeRgb, strokeMask);
             fragColor = vec4(rgb * alpha, alpha);
             return;
         }
@@ -160,13 +167,13 @@ void main() {
         float outerGlow = exp(-absPerp / 12.0) * 0.10 * edgeFade;
         float glowAlpha = clamp(innerGlow + outerGlow, 0.0, 0.68) * ubuf.colorAlt.a;
 
-        vec3 coreColor = mix(ubuf.colorAlt.rgb, vec3(1.0), 0.12);
+        vec3 glowRgb = saturateRgb(rawAlt, 1.2);
         float fillAlpha = fillMask * waveColor.a * 0.68;
-        float strokeAlpha = strokeMask * min(1.0, ubuf.colorAlt.a * 1.05);
+        float strokeAlpha = strokeMask * min(1.0, ubuf.colorAlt.a * 1.35);
 
         vec4 col = vec4(waveColor.rgb * fillAlpha, fillAlpha);
-        col = vec4(ubuf.colorAlt.rgb * glowAlpha, glowAlpha) + col * (1.0 - glowAlpha);
-        col = vec4(coreColor * strokeAlpha, strokeAlpha) + col * (1.0 - strokeAlpha);
+        col = vec4(glowRgb * glowAlpha, glowAlpha) + col * (1.0 - glowAlpha);
+        col = vec4(strokeRgb * strokeAlpha, strokeAlpha) + col * (1.0 - strokeAlpha);
         fragColor = col * ubuf.qt_Opacity;
     } else {
         // Style 2: Pure Wave
