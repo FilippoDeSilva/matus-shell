@@ -58,6 +58,7 @@ IslandBubble {
                 fill: root.isMaterial ? 1 : 0
                 font.pixelSize: root.isMaterial ? Theming.iconSizeSm : Theming.iconSize
                 color: root.isMaterial ? root.materialIconColor : Theming.primary
+                renderType: Text.CurveRendering
             }
         }
 

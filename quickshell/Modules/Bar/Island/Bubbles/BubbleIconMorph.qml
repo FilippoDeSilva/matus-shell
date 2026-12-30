@@ -48,6 +48,7 @@ Item {
         fill: root.iconFill
         font.pixelSize: root.iconSize
         color: root.iconColor
+        renderType: Text.CurveRendering
 
         Behavior on color {
             MatusColorAnim {

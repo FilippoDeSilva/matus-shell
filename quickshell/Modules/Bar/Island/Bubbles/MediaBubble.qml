@@ -122,6 +122,7 @@ IslandBubble {
                     fill: root.isMaterial ? 1 : 0
                     font.pixelSize: Theming.iconSizeSm
                     color: root.isMaterial ? (root.hasTrack ? Theming.primaryContainerOn : Theming.secondaryContainerOn) : (root.hasTrack ? Theming.secondaryContainerOn : Theming.withAlpha(Theming.surfaceOn, Theming.opacityHint))
+                    renderType: Text.CurveRendering
                 }
             }
         }
@@ -275,6 +276,7 @@ IslandBubble {
                         fill: root.isMaterial ? 1 : 0
                         font.pixelSize: root.isMaterial ? Theming.iconSizeMd : Theming.iconSize
                         color: root.isMaterial ? (root.isPlaying ? Theming.primaryOn : Theming.primaryContainerOn) : Theming.primary
+                        renderType: Text.CurveRendering
 
                         Behavior on color {
                             MatusColorAnim {
