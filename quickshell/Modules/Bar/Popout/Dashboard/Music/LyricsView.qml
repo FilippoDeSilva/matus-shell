@@ -528,7 +528,6 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theming.spacingMd
         visible: root.synced && root.hasContent && !root.following
-        iconName: "keyboard_arrow_right"
         text: "Follow playback"
         textAlignment: Qt.AlignHCenter
         onClicked: root.resume()
