@@ -14,17 +14,18 @@ Item {
     // Edit-mode live preview: keeps visualiser awake and simulates bars while silent
     property bool editMode: false
     property string colorRole: MatusConfig.visualiser.color
+    property string styleOverride: ""
+    property string positionOverride: ""
 
     readonly property bool _simulating: root.preview || (root.editMode && MatusCavaService.isSilent)
+    readonly property string _style: root.styleOverride !== "" ? root.styleOverride : MatusConfig.visualiser.style
 
-    readonly property real frameInset: MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0
+    readonly property real frameInset: root.preview ? 0 : (MatusConfig.bar.mode === "connected" ? MatusConfig.bar.connectedFrameThickness : 0)
     readonly property var palette: Theming.visualiserPalette(root.colorRole)
     readonly property real fullscreenWidth: Window.window ? Window.window.width : Screen.width
     readonly property real fullscreenHeight: Window.window ? Window.window.height : Screen.height
     readonly property int _edge: {
-        if (root.preview)
-            return 0
-        const pos = MatusConfig.visualiser.position
+        const pos = root.positionOverride !== "" ? root.positionOverride : (root.preview ? "bottom" : MatusConfig.visualiser.position)
         if (pos === "top")
             return 1
         if (pos === "left")
@@ -154,7 +155,7 @@ Item {
         Item {
             id: gpuContent
 
-            readonly property bool _animated: MatusConfig.visualiser.style === "glow" || root._simulating
+            readonly property bool _animated: root._style === "glow" || root._simulating
 
             // Cached bar count — only mutated when length actually changes to avoid
             // 60Hz QML property notifications on Canvas width & ShaderEffect barCount.
@@ -360,7 +361,7 @@ Item {
             ShaderEffect {
                 id: shaderItem
 
-                readonly property string _style: MatusConfig.visualiser.style
+                readonly property string _style: root._style
                 readonly property bool _vertical: root._edge >= 2
                 readonly property real _fullDepth: _vertical ? gpuContent.width : gpuContent.height
                 readonly property real _targetDrawDepth: Math.max(1, _fullDepth - root.frameInset) * 0.8

@@ -8,6 +8,7 @@ import qs.Services
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 // Audio visualiser settings — enable toggle, style and capture rows.
 HubPageBase {
@@ -32,25 +33,6 @@ HubPageBase {
         }
         return auto
     }
-
-    readonly property var _styleModel: [
-        {
-            "text": "Pure Wave",
-            "value": "wave"
-        },
-        {
-            "text": "Wave Outlined",
-            "value": "wave_outlined"
-        },
-        {
-            "text": "Bars",
-            "value": "bars"
-        },
-        {
-            "text": "Ambient Glow",
-            "value": "glow"
-        }
-    ]
 
     readonly property var _fpsModel: [
         {
@@ -79,14 +61,6 @@ HubPageBase {
         var src = MatusConfig.visualiser.source
         for (let i = 0; i < _deviceModel.length; i++) {
             if (_deviceModel[i].value === src)
-                return i
-        }
-        return 0
-    }
-
-    function _styleIndex() {
-        for (let i = 0; i < _styleModel.length; i++) {
-            if (_styleModel[i].value === MatusConfig.visualiser.style)
                 return i
         }
         return 0
@@ -144,25 +118,13 @@ HubPageBase {
         }
     }
 
-    MatusConnectedRow {
+    // Live visualiser style illustrator with real widget preview
+    VisualiserStyleIllustrator {
         visible: MatusConfig.visualiser.enabled
-        interactive: false
-        iconName: "cadence"
-        title: "Style"
-        subtitle: "Wave, bars or ambient edge glow"
-        active: true
-
-        rightChildren: [
-            MatusSplitButton {
-                mode: MatusSplitButton.Mode.TextOnly
-                model: root._styleModel
-                currentIndex: root._styleIndex()
-                onSelected: function (index) {
-                    MatusConfig.visualiser.style = root._styleModel[index].value
-                    MatusLogger.log("Set", "Visualiser style: " + root._styleModel[index].value)
-                }
-            }
-        ]
+        onStyleSelected: function (value) {
+            MatusConfig.visualiser.style = value
+            MatusLogger.log("Set", "Visualiser style: " + value)
+        }
     }
 
     MatusStepperRow {
