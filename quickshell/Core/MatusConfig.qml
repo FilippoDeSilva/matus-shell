@@ -1552,6 +1552,10 @@ Item {
                     property string backgroundType: "default"
                     property string alignment: "center"
                     property bool invertColors: false
+                    property bool showBorders: false
+                    property int borderWidth: 2
+                    property real borderOpacity: 0.3
+                    property string borderColorRole: "primary"
                 }
 
                 property JsonObject customImage: JsonObject {

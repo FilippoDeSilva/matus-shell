@@ -16,6 +16,7 @@ ColumnLayout {
     property var tone: null
     property bool last: false
     property bool showRimControls: true
+    property bool connectTop: true
 
     readonly property string _normalizedStyle: MatusWidgetRegistry.normalizeWidgetStyle(root.configNode ? root.configNode.style : "material")
     readonly property bool _isLiquid: root._normalizedStyle === "liquid"
@@ -68,7 +69,7 @@ ColumnLayout {
     MatusToggleRow {
         Layout.fillWidth: true
         visible: !root._isLiquid
-        first: false
+        first: !root.connectTop
         last: !root._showBorders
         tone: root.tone
         iconName: "border_outer"

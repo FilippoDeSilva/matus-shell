@@ -74,8 +74,8 @@ Item {
         return (p4 ? p4.y : 0) + (p3 ? p3.y : 0) + (p2 ? p2.y : 0) + (p1 ? p1.y : 0) + root.y
     }
 
-    readonly property real _outerBorderWidth: MatusWidgetRegistry.resolveBorderWidth(MatusConfig.backgroundWidgets.showBorders, MatusConfig.backgroundWidgets.borderWidth)
-    readonly property color _cardBorderColor: MatusWidgetRegistry.resolveBorderColor(MatusConfig.backgroundWidgets.borderColorRole, MatusConfig.backgroundWidgets.borderOpacity)
+    readonly property real _outerBorderWidth: MatusWidgetRegistry.resolveBorderWidth(MatusConfig.backgroundWidgets.lyrics.showBorders ?? false, MatusConfig.backgroundWidgets.lyrics.borderWidth ?? 2)
+    readonly property color _cardBorderColor: MatusWidgetRegistry.resolveBorderColor(MatusConfig.backgroundWidgets.lyrics.borderColorRole || "primary", MatusConfig.backgroundWidgets.lyrics.borderOpacity ?? 0.3)
 
     readonly property real _cornerRadius: 26
 

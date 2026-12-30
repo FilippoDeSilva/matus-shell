@@ -5,6 +5,7 @@ import qs.Core
 import qs.Components.Buttons
 import qs.Components.Rows
 import qs.Modules.Hub.Components
+import qs.Modules.Hub.Pages.BackgroundWidgets.Components
 
 // Lyrics widget settings — enable toggle, size (Small/Medium/Large), font size, background, and alignment.
 HubPageBase {
@@ -219,5 +220,17 @@ HubPageBase {
         subtitle: "Invert lyrics colors for better contrast on light wallpapers"
         active: MatusConfig.backgroundWidgets.lyrics.invertColors ?? false
         checked: MatusConfig.backgroundWidgets.lyrics.invertColors ?? false
+    }
+
+    HubSectionHeader {
+        visible: MatusConfig.backgroundWidgets.lyrics.enabled && (MatusConfig.backgroundWidgets.lyrics.showBackground ?? true)
+        text: "Border"
+    }
+
+    WidgetSurfaceControls {
+        visible: MatusConfig.backgroundWidgets.lyrics.enabled && (MatusConfig.backgroundWidgets.lyrics.showBackground ?? true)
+        configNode: MatusConfig.backgroundWidgets.lyrics
+        logLabel: "Lyrics"
+        connectTop: false
     }
 }
