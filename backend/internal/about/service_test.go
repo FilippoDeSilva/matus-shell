@@ -175,13 +175,13 @@ func TestBuildTerminalArgs(t *testing.T) {
 			name:      "foot with fish matches dedicated app-id and title",
 			termPath:  "/usr/bin/foot",
 			userShell: "/usr/bin/fish",
-			want:      []string{"-a", "matus-update", "-T", "Matus Update", "/usr/bin/fish", "-C", `"$MATUS_BIN" update`},
+			want:      []string{"-a", "matus-update", "-T", "Matus Update", "/usr/bin/fish", "-C", `function fish_greeting; end; "$MATUS_BIN" update`},
 		},
 		{
 			name:      "kitty with fish uses --class and --title",
 			termPath:  "/usr/bin/kitty",
 			userShell: "/usr/bin/fish",
-			want:      []string{"--class", "matus-update", "--title", "Matus Update", "/usr/bin/fish", "-C", `"$MATUS_BIN" update`},
+			want:      []string{"--class", "matus-update", "--title", "Matus Update", "/usr/bin/fish", "-C", `function fish_greeting; end; "$MATUS_BIN" update`},
 		},
 		{
 			name:      "alacritty with bash execs interactive shell",
@@ -193,13 +193,13 @@ func TestBuildTerminalArgs(t *testing.T) {
 			name:      "ghostty uses reverse-dns class and -e",
 			termPath:  "/usr/bin/ghostty",
 			userShell: "/usr/bin/fish",
-			want:      []string{"--class=dev.matus.update", "--title=Matus Update", "-e", "/usr/bin/fish", "-C", `"$MATUS_BIN" update`},
+			want:      []string{"--class=dev.matus.update", "--title=Matus Update", "-e", "/usr/bin/fish", "-C", `function fish_greeting; end; "$MATUS_BIN" update`},
 		},
 		{
 			name:      "wezterm uses start --class --",
 			termPath:  "/usr/bin/wezterm",
 			userShell: "/usr/bin/fish",
-			want:      []string{"start", "--class", "matus-update", "--", "/usr/bin/fish", "-C", `"$MATUS_BIN" update`},
+			want:      []string{"start", "--class", "matus-update", "--", "/usr/bin/fish", "-C", `function fish_greeting; end; "$MATUS_BIN" update`},
 		},
 		{
 			name:      "gnome-terminal uses --title and --",

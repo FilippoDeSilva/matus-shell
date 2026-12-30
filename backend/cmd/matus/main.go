@@ -129,9 +129,33 @@ func setupOptions() setup.Options {
 	return setup.Options{
 		Version:       version,
 		IsNixInstall:  isNixInstall(),
-		RestartDaemon: func() { handleRestart(nil) },
+		RestartDaemon: runMatusRestart,
 		DaemonRunning: func() bool { return supervisor.NewManager().Status().Running },
 		RuntimeInfo:   runtimeInfo,
+	}
+}
+
+// runMatusRestart invokes `matus restart` as a fresh process so that after a
+// package upgrade replaces the running binary on disk, the newly installed
+// binary handles the restart instead of re-execing the deleted executable.
+func runMatusRestart() {
+	matusBin := ""
+	if exe, err := os.Executable(); err == nil && exe != "" && !strings.HasSuffix(exe, " (deleted)") {
+		matusBin = exe
+	} else if path, err := exec.LookPath("matus"); err == nil && path != "" {
+		matusBin = path
+	}
+	if matusBin == "" {
+		handleRestart(nil)
+		return
+	}
+	cmd := exec.Command(matusBin, "restart")
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		fmt.Fprintf(os.Stderr, "matus restart: %v\n", err)
+		os.Exit(1)
 	}
 }
 

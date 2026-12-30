@@ -165,7 +165,9 @@ func buildShellArgs(userShell string) []string {
 	base := filepath.Base(shellPath)
 	switch base {
 	case "fish":
-		return []string{shellPath, "-C", `"$MATUS_BIN" update`}
+		// Override fish_greeting before running update so user configs that clear
+		// the screen in fish_greeting do not wipe the update output afterwards.
+		return []string{shellPath, "-C", `function fish_greeting; end; "$MATUS_BIN" update`}
 	case "bash", "zsh":
 		return []string{
 			"sh", "-c",
