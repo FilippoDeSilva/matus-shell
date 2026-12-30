@@ -25,6 +25,7 @@ HubPageBase {
     ]
 
     readonly property bool _isWallpaper: MatusWidgetRegistry.normalizeWidgetStyle(MatusConfig.backgroundWidgets.media.style) === "wallpaper"
+    readonly property bool _showShapePicker: MatusEditMode.widgetMenuConfigOpen ? MatusEditMode.widgetMenuTarget === "media.shape" : MatusConfig.backgroundWidgets.media.shape.enabled
     readonly property string _currentShape: MatusConfig.backgroundWidgets.media.shape.shape || "Cookie9Sided"
     readonly property var _shapeModel: MatusWidgetRegistry.imageShapes.filter(s => s.value !== "Rounded")
 
@@ -90,11 +91,13 @@ HubPageBase {
     }
 
     HubSectionHeader {
+        visible: root._showShapePicker
         text: "Shape Widget"
     }
 
     // Shape picker grid (matches ImagesSettings)
     HubShapePicker {
+        visible: root._showShapePicker
         shapes: root._shapeModelFor(root._currentShape)
         currentValue: root._currentShape
         onSelected: function (value) {
