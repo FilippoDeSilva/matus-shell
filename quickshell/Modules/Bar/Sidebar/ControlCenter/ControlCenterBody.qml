@@ -24,17 +24,27 @@ Item {
     property bool fadeOnOverflow: false
     property bool scrollableTray: false
     property bool translucentRecordingBg: false
+    property bool verticalRecording: false
     property bool showUsernameInCompact: false
     property real clampedHeight: -1
     property real blurProgress: 0
     property alias editMode: quickGrid.editMode
     property bool _trayOpen: false
+    property real _verticalRecReveal: root.verticalRecording && MatusRecorderService.isRecording ? 1.0 : 0.0
+    readonly property real _verticalRecWidth: Math.round(68 * Theming.paddingMultiplier)
+    readonly property real recordingExtraWidth: root.verticalRecording ? Math.round((_verticalRecWidth + Theming.spacingMd) * _verticalRecReveal) : 0
     readonly property real naturalHeight: header.implicitHeight + Theming.spacingMd + contentCol.implicitHeight
 
     signal openDialogRequested(string dialogId)
     signal dispatchAfterCloseRequested(var actionFn)
     signal headerStyleSelected(string style)
     signal closeRequested
+
+    Behavior on _verticalRecReveal {
+        MatusAnim {
+            type: MatusAnim.FastSpatial
+        }
+    }
 
     // Ref held while the CC content tree is alive
     MatusServiceRef {
@@ -86,70 +96,105 @@ Item {
             onCloseRequested: root.closeRequested()
         }
 
-        // Scrollable quick toggle grid viewport
-        MatusFadeFlickable {
-            id: gridScroll
-
+        // Quick toggles viewport (+ vertical recording column when in Dashboard mode)
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: Theming.spacingMd
-            contentWidth: width
-            contentHeight: contentCol.implicitHeight
-            flickableDirection: Flickable.VerticalFlick
-            boundsBehavior: Flickable.StopAtBounds
-            // Gate on settled overflow only when fadeOnOverflow is enabled
-            layer.enabled: root.fadeOnOverflow && (quickGrid.naturalHeight > height || recordingSpacer.visible)
+            spacing: 0
 
-            ColumnLayout {
-                id: contentCol
+            // Scrollable quick toggle grid viewport
+            MatusFadeFlickable {
+                id: gridScroll
 
-                width: gridScroll.width
-                spacing: Theming.spacingMd
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: width
+                contentHeight: contentCol.implicitHeight
+                flickableDirection: Flickable.VerticalFlick
+                boundsBehavior: Flickable.StopAtBounds
+                // Gate on settled overflow only when fadeOnOverflow is enabled
+                layer.enabled: root.fadeOnOverflow && (quickGrid.naturalHeight > height || recordingSpacer.visible)
 
-                QuickToggleGrid {
-                    id: quickGrid
+                ColumnLayout {
+                    id: contentCol
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: quickGrid.implicitHeight
-                    config: root.gridConfig
-                    defaultPages: root.defaultPages
-                    minHeight: root.fillGridHeight ? gridScroll.height : 0
-                    isOpen: root.isOpen
-                    onOpenDialogRequested: dialogId => root.openDialogRequested(dialogId)
-                    onDispatchAfterCloseRequested: fn => root.dispatchAfterCloseRequested(fn)
-                }
+                    width: gridScroll.width
+                    spacing: Theming.spacingMd
 
-                // Scrollable edit-mode tray (Dashboard landscape layout)
-                Loader {
-                    id: scrollableTrayLoader
+                    QuickToggleGrid {
+                        id: quickGrid
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: root._trayOpen && item ? item.implicitHeight : 0
-                    active: root.scrollableTray
-                    visible: active && item && (quickGrid.editMode || item.opacity > 0.01 || Layout.preferredHeight > 0.5)
-                    sourceComponent: trayComponent
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: quickGrid.implicitHeight
+                        config: root.gridConfig
+                        defaultPages: root.defaultPages
+                        minHeight: root.fillGridHeight ? gridScroll.height : 0
+                        isOpen: root.isOpen
+                        onOpenDialogRequested: dialogId => root.openDialogRequested(dialogId)
+                        onDispatchAfterCloseRequested: fn => root.dispatchAfterCloseRequested(fn)
+                    }
 
-                    Behavior on Layout.preferredHeight {
-                        MatusAnim {
-                            id: scrollableTrayAnim
+                    // Scrollable edit-mode tray (Dashboard landscape layout)
+                    Loader {
+                        id: scrollableTrayLoader
 
-                            type: MatusAnim.DefaultSpatial
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root._trayOpen && item ? item.implicitHeight : 0
+                        active: root.scrollableTray
+                        visible: active && item && (quickGrid.editMode || item.opacity > 0.01 || Layout.preferredHeight > 0.5)
+                        sourceComponent: trayComponent
+
+                        Behavior on Layout.preferredHeight {
+                            MatusAnim {
+                                id: scrollableTrayAnim
+
+                                type: MatusAnim.DefaultSpatial
+                            }
+                        }
+                    }
+
+                    // Bottom scroll clearance when recording banner overlay is pinned
+                    Item {
+                        id: recordingSpacer
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: (!root.verticalRecording && MatusRecorderService.isRecording) ? Math.round(60 * Theming.paddingMultiplier) : 0
+                        visible: !root.verticalRecording && MatusRecorderService.isRecording
+
+                        Behavior on Layout.preferredHeight {
+                            MatusAnim {
+                                type: MatusAnim.FastSpatial
+                            }
                         }
                     }
                 }
+            }
 
-                // Bottom scroll clearance when recording banner overlay is pinned
-                Item {
-                    id: recordingSpacer
+            // Vertical recording panel revealed beside quick toggles in Dashboard mode
+            Item {
+                id: verticalRecordingSlot
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: MatusRecorderService.isRecording ? Math.round(60 * Theming.paddingMultiplier) : 0
-                    visible: MatusRecorderService.isRecording
+                Layout.fillHeight: true
+                Layout.preferredWidth: root.verticalRecording ? Math.round(root._verticalRecWidth * root._verticalRecReveal) : 0
+                Layout.leftMargin: root.verticalRecording ? Math.round(Theming.spacingMd * root._verticalRecReveal) : 0
+                visible: root.verticalRecording && root._verticalRecReveal > 0.01
+                opacity: root._verticalRecReveal
+                clip: true
 
-                    Behavior on Layout.preferredHeight {
-                        MatusAnim {
-                            type: MatusAnim.FastSpatial
-                        }
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    width: root._verticalRecWidth
+                    radius: Theming.radiusLg
+                    color: root.translucentRecordingBg ? Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency) : Theming.surfaceContainerLow
+
+                    Components.RecordingSection {
+                        anchors.fill: parent
+                        anchors.margins: Theming.spacingXs
+                        vertical: true
+                        translucentBg: root.translucentRecordingBg
                     }
                 }
             }
@@ -186,7 +231,7 @@ Item {
         }
     }
 
-    // Pinned bottom recording overlay banner container
+    // Pinned bottom recording overlay banner container (Sidebar portrait mode)
     Rectangle {
         id: recordingContainer
 
@@ -198,11 +243,11 @@ Item {
         color: root.translucentRecordingBg ? Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency) : Theming.surfaceContainerLow
         z: 20
 
-        opacity: MatusRecorderService.isRecording ? 1.0 : 0.0
-        visible: opacity > 0.01
+        opacity: (!root.verticalRecording && MatusRecorderService.isRecording) ? 1.0 : 0.0
+        visible: !root.verticalRecording && opacity > 0.01
 
         transform: Translate {
-            y: MatusRecorderService.isRecording ? 0 : Math.round(24 * Theming.spacingMultiplier)
+            y: (!root.verticalRecording && MatusRecorderService.isRecording) ? 0 : Math.round(24 * Theming.spacingMultiplier)
 
             Behavior on y {
                 MatusAnim {

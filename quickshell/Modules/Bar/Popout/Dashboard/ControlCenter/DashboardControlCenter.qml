@@ -34,7 +34,7 @@ Item {
         root._activeDialog = ""
     }
 
-    implicitWidth: Math.round(720 * Theming.paddingMultiplier)
+    implicitWidth: Math.round(720 * Theming.paddingMultiplier) + body.recordingExtraWidth
     implicitHeight: root.maxHeight > 0 ? Math.min(root._targetHeight, root.maxHeight) : root._targetHeight
 
     Keys.onEscapePressed: event => {
@@ -62,6 +62,7 @@ Item {
         fadeOnOverflow: false
         scrollableTray: true
         translucentRecordingBg: true
+        verticalRecording: true
         showUsernameInCompact: true
         clampedHeight: root._clampedNaturalHeight
         blurProgress: dialogHost.openProgress
