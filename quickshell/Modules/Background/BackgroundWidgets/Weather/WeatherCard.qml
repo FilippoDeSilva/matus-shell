@@ -137,11 +137,12 @@ BackgroundWidgetRoot {
         }
     }
 
-    // Shared backdrop (material, wallpaper, or blur)
+    // Shared backdrop (material, wallpaper, or blur); Material 1x2 paints its split halves directly to avoid corner AA bleed
     BackgroundWidgetBackdrop {
         anchors.fill: parent
         widgetRoot: root
         radius: root.cornerRadius
+        materialColor: (root.isMaterial && root.sizeMode === "1x2") ? "transparent" : root.bgColor
     }
 
     // Shared size-mode content, driven by root.state and tinted by style tokens
@@ -237,22 +238,31 @@ BackgroundWidgetRoot {
         Item {
             anchors.fill: parent
 
+            // Material 1x2 right half fill (1px under left slab so split never seams at fractional scale)
+            Rectangle {
+                visible: root.isMaterial
+                x: 111
+                y: 0
+                width: parent.width - 111
+                height: parent.height
+                topRightRadius: root.cornerRadius
+                bottomRightRadius: root.cornerRadius
+                color: root.bgColor
+            }
+
             RowLayout {
                 anchors.fill: parent
                 spacing: 0
 
-                // Condition panel — hero slab clipped to square off the inner right edge
+                // Condition panel — hero slab with rounded left outer corners
                 Item {
                     Layout.fillHeight: true
                     Layout.preferredWidth: 112
-                    clip: true
 
                     Rectangle {
-                        x: 0
-                        y: 0
-                        width: parent.width + root.cornerRadius * 2
-                        height: parent.height
-                        radius: root.cornerRadius
+                        anchors.fill: parent
+                        topLeftRadius: root.cornerRadius
+                        bottomLeftRadius: root.cornerRadius
                         color: root.heroPanelFill
                     }
 
