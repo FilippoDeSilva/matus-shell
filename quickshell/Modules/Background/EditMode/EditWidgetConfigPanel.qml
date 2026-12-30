@@ -256,7 +256,7 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                radius: Theming.radiusLg
+                radius: Theming.radiusLg + Math.round(8 * Theming.radiusMultiplier)
                 color: Theming.withAlpha(Theming.surfaceContainerLow, MatusConfig.appearance.layerTransparency)
                 clip: true
 
@@ -266,6 +266,8 @@ Item {
                     id: pageLoader
 
                     anchors.fill: parent
+                    anchors.leftMargin: Math.round(10 * Theming.paddingMultiplier)
+                    anchors.rightMargin: Math.round(10 * Theming.paddingMultiplier)
                     active: MatusEditMode.widgetMenuOpen || root._shown || root.visible
                     sourceComponent: HubRegistry.componentForRoute(root._settingsRoute)
                     asynchronous: true
