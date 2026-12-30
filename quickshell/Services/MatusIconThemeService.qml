@@ -209,8 +209,10 @@ Item {
             const resolvedTheme = data.theme || ""
             if (resolvedTheme === root.monochromeTheme) {
                 root._monoIconMap = data.icons || ({})
-                root.revision++
-                return
+                if (root._pendingResolveTheme !== resolvedTheme) {
+                    root.revision++
+                    return
+                }
             }
             if (root._pendingResolveTheme !== "" && resolvedTheme !== root._pendingResolveTheme)
                 return
