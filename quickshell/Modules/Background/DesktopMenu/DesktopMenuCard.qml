@@ -46,11 +46,11 @@ Item {
 
     on_IsOpenChanged: {
         if (root._isOpen) {
-            scaleAnim.stop()
-            cardBg.scale = 0.82
-            scaleAnim.start()
+            slideAnim.stop()
+            cardSlide.y = Math.round(8 * Theming.paddingMultiplier)
+            slideAnim.start()
         } else {
-            scaleAnim.stop()
+            slideAnim.stop()
         }
     }
 
@@ -64,8 +64,10 @@ Item {
         border.width: Theming.liquidGlassActive ? 0 : Theming.shellBorderWidth
         border.color: Theming.shellBorderColor
         opacity: root._isOpen ? 1 : 0
-        scale: 0.82
-        transformOrigin: Item.Center
+
+        transform: Translate {
+            id: cardSlide
+        }
 
         MatusLiquidGlass {
             anchors.fill: parent
@@ -76,12 +78,12 @@ Item {
         }
 
         MatusAnim {
-            id: scaleAnim
+            id: slideAnim
 
-            target: cardBg
-            property: "scale"
-            to: 1.0
-            type: MatusAnim.DefaultSpatial
+            target: cardSlide
+            property: "y"
+            to: 0
+            type: MatusAnim.DefaultEffects
         }
 
         Behavior on opacity {

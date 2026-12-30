@@ -76,11 +76,11 @@ Item {
 
     on_ActiveChanged: {
         if (root._active) {
-            panelScaleAnim.stop()
-            panelCard.scale = 0.82
-            panelScaleAnim.start()
+            panelSlideAnim.stop()
+            panelSlide.y = Math.round(8 * Theming.paddingMultiplier)
+            panelSlideAnim.start()
         } else {
-            panelScaleAnim.stop()
+            panelSlideAnim.stop()
         }
     }
 
@@ -110,20 +110,22 @@ Item {
     }
 
     MatusAnim {
-        id: panelScaleAnim
+        id: panelSlideAnim
 
-        target: panelCard
-        property: "scale"
-        to: 1.0
-        type: MatusAnim.DefaultSpatial
+        target: panelSlide
+        property: "y"
+        to: 0
+        type: MatusAnim.DefaultEffects
     }
 
     Item {
         id: panelCard
 
         anchors.fill: parent
-        scale: 0.82
-        transformOrigin: Item.Center
+
+        transform: Translate {
+            id: panelSlide
+        }
 
         // Panel background + shadow (group-opacity FBO when translucent; bypassed in Liquid Glass mode)
         Item {

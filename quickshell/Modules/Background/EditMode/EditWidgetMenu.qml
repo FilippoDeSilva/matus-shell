@@ -35,11 +35,11 @@ Item {
 
     on_ShownChanged: {
         if (root._shown) {
-            menuScaleAnim.stop()
-            menuCard.scale = 0.82
-            menuScaleAnim.start()
+            menuSlideAnim.stop()
+            menuSlide.y = Math.round(8 * Theming.paddingMultiplier)
+            menuSlideAnim.start()
         } else {
-            menuScaleAnim.stop()
+            menuSlideAnim.stop()
         }
     }
 
@@ -50,12 +50,12 @@ Item {
     }
 
     MatusAnim {
-        id: menuScaleAnim
+        id: menuSlideAnim
 
-        target: menuCard
-        property: "scale"
-        to: 1.0
-        type: MatusAnim.DefaultSpatial
+        target: menuSlide
+        property: "y"
+        to: 0
+        type: MatusAnim.DefaultEffects
     }
 
     Item {
@@ -63,8 +63,10 @@ Item {
 
         width: menuColumn.width + 2 * root._cardPad
         height: menuColumn.height + 2 * root._cardPad
-        scale: 0.82
-        transformOrigin: Item.Center
+
+        transform: Translate {
+            id: menuSlide
+        }
 
         // Background + shadow (group-opacity FBO when translucent; bypassed in Liquid Glass mode)
         Item {
