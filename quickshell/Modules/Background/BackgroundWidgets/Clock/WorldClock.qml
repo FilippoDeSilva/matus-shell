@@ -25,7 +25,6 @@ BackgroundWidgetRoot {
     style: MatusConfig.backgroundWidgets.clock.world.style || "material"
     styleConfig: MatusConfig.backgroundWidgets.clock.world
     backgroundColorRole: MatusConfig.backgroundWidgets.clock.world.backgroundColor
-    accentColorRole: MatusConfig.backgroundWidgets.clock.world.accentColor
     widgetScale: MatusConfig.backgroundWidgets.clock.world.scale ?? 1.0
     marginBaseX: root.baseWidth
     marginBaseY: root.baseHeight
@@ -116,7 +115,7 @@ BackgroundWidgetRoot {
                         anchors.rightMargin: 14 * root.renderScale
                         anchors.verticalCenter: parent.verticalCenter
                         size: Math.round(24 * root.renderScale)
-                        color: cityRow.index === 0 ? root.accentColor : root.onSurface
+                        color: root.onSurface
                         text: MatusWorldClockService.cityShortTimeString(cityRow.modelData.timeZone)
                         axes: ({
                                 "wght": 600,
