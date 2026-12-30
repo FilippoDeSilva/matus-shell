@@ -133,7 +133,7 @@ var featureArchDeps = []archDep{
 }
 
 var themeArchDeps = []archDep{
-	{pkg: "ttf-material-symbols-variable", aliases: []string{"ttf-material-symbols-variable-git"}, aur: true, required: true, purpose: "Material Symbols icon font"},
+	{pkg: "ttf-material-symbols-variable", aliases: []string{"ttf-material-symbols-variable-git"}, required: true, purpose: "Material Symbols icon font"},
 	{pkg: "ttf-jetbrains-mono-nerd", purpose: "monospace Nerd Font"},
 	{pkg: "noto-fonts-emoji", purpose: "emoji font"},
 	{pkg: "papirus-icon-theme", purpose: "Papirus icon theme"},
@@ -785,7 +785,7 @@ func checkFonts(section string, isNixOS bool) []doctorCheck {
 	}
 
 	checkFont("Google Sans Flex", true, "Install matus-shell-git (bundles font in /usr/share/fonts/matus/) or copy quickshell/assets/fonts/GoogleSansFlex.ttf to ~/.local/share/fonts/ and run fc-cache -f")
-	checkFont("Material Symbols Rounded", true, "Install ttf-material-symbols-variable (AUR) or pkgs.material-symbols (Nix) and run fc-cache -f")
+	checkFont("Material Symbols Rounded", true, "Install ttf-material-symbols-variable (Arch) or pkgs.material-symbols (Nix) and run fc-cache -f")
 	checkFont("JetBrainsMono Nerd Font", false, "Install ttf-jetbrains-mono-nerd (Arch) or pkgs.nerd-fonts.jetbrains-mono (Nix) and run fc-cache -f")
 	checkFont("Noto Color Emoji", false, "Install noto-fonts-emoji (Arch) or pkgs.noto-fonts-color-emoji (Nix) and run fc-cache -f")
 	checkFont("Titan One", false, "Optional clock font — copy quickshell/assets/fonts/TitanOne-Regular.ttf to ~/.local/share/fonts/ and run fc-cache -f")
