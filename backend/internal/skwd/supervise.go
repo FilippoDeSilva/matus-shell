@@ -3,10 +3,10 @@ package skwd
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -90,6 +90,7 @@ func (s *Supervisor) IsRunning() bool {
 //     scene fps cap is walld's own weRender.fps default (30).
 func walldEnv(sceneClamps bool) []string {
 	env := []string{
+		"SKWD_WALL_V2_CONFIG=" + skwdConfigDir(),
 		"SKWD_VK_LAYER=background",
 		"SKWD_VK_DEVICE=discrete",
 		"SKWD_VK_SCENE_SHM=1",
@@ -157,7 +158,7 @@ func (s *Supervisor) Restart() {
 // onBattery is the shell-reported power state, driving the battery-only
 // weRender.disableParticles scene optimization.
 func EnsureSkwdConfig(onBattery bool) {
-	ensureSkwdConfig(onBattery, nil)
+	ensureSkwdConfig(onBattery, nil, nil)
 }
 
 func normalizeLibraryFolders(folders []string) []string {
@@ -182,15 +183,22 @@ func userHomeDir() string {
 	return home
 }
 
-func skwdConfigPath() string {
+func skwdConfigDir() string {
+	if override := os.Getenv("SKWD_WALL_V2_CONFIG"); override != "" {
+		return override
+	}
 	configDir := os.Getenv("XDG_CONFIG_HOME")
 	if configDir == "" {
 		configDir = filepath.Join(userHomeDir(), ".config")
 	}
-	return filepath.Join(configDir, "skwd-wall-v2", "config.json")
+	return filepath.Join(configDir, "matushell", "skwd")
 }
 
-func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
+func skwdConfigPath() string {
+	return filepath.Join(skwdConfigDir(), "config.json")
+}
+
+func ensureSkwdConfig(onBattery bool, explicitFolders []string, explicitColors map[string]map[string]string) bool {
 	cfgPath := skwdConfigPath()
 	_ = os.MkdirAll(filepath.Dir(cfgPath), 0700)
 
@@ -199,7 +207,7 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 	if err == nil && len(bytes.TrimSpace(data)) > 0 {
 		if err := json.Unmarshal(data, &root); err != nil {
 			logger.Warnf("SKWD", "skwd-wall-v2 config is not valid JSON; skipping integration setup: %v", err)
-			return
+			return false
 		}
 	}
 	if root == nil {
@@ -207,6 +215,7 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 	}
 
 	modified := false
+	colorsChanged := false
 
 	// 1. paper.wallpaperLayer = "background"
 	paper, ok := root["paper"].(map[string]any)
@@ -238,6 +247,19 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 	}
 	if matugen, ok := features["matugen"].(bool); !ok || matugen {
 		features["matugen"] = false
+		modified = true
+	}
+
+	// 3b. theme.policy = "off" — stop skwd-walld's 1.0.1 theme engine from
+	// overwriting ~/.cache/skwd-wall-v2/colors.json and caching its own palette
+	// in memory over matushell's Matugen palette.
+	theme, ok := root["theme"].(map[string]any)
+	if !ok || theme == nil {
+		theme = make(map[string]any)
+		root["theme"] = theme
+	}
+	if policy, ok := theme["policy"].(string); !ok || policy != "off" {
+		theme["policy"] = "off"
 		modified = true
 	}
 
@@ -352,7 +374,9 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 	// overrides the renderer env with this key), so it must live in config
 	// rather than walld's inherited environment. Toggling off releases the key
 	// back to enabled if we had disabled it.
+	var matusCfg *minimalConfig
 	if matus, err := readMatusConfig(); err == nil {
+		matusCfg = matus
 		optimize := matus.Wallpaper.OptimizeScenesOnBattery == nil || *matus.Wallpaper.OptimizeScenesOnBattery
 		cur, curOK := weRender["disableParticles"].(bool)
 		if optimize {
@@ -366,25 +390,47 @@ func ensureSkwdConfig(onBattery bool, explicitFolders []string) {
 		}
 	}
 
+	// 10. transition.colors — sync per-transition colour overrides from
+	// explicitColors (live IPC sync) or MatusConfig.wallpaper.skwdTransitionColors.
+	var rawColors map[string]map[string]string
+	hasColors := false
+	if explicitColors != nil {
+		rawColors = explicitColors
+		hasColors = true
+	} else if matusCfg != nil && matusCfg.Wallpaper.SkwdTransitionColors != nil {
+		rawColors = matusCfg.Wallpaper.SkwdTransitionColors
+		hasColors = true
+	}
+	if hasColors {
+		sanitized := sanitizeTransitionColors(rawColors)
+		transition, _ := root["transition"].(map[string]any)
+		if sanitized != nil {
+			if transition == nil {
+				transition = make(map[string]any)
+				root["transition"] = transition
+			}
+			if !reflect.DeepEqual(transition["colors"], sanitized) {
+				transition["colors"] = sanitized
+				modified = true
+				colorsChanged = true
+			}
+		} else if transition != nil {
+			if _, exists := transition["colors"]; exists {
+				delete(transition, "colors")
+				modified = true
+				colorsChanged = true
+			}
+		}
+	}
+
 	if modified {
-		out, err := json.MarshalIndent(root, "", "  ")
-		if err != nil {
-			logger.Warnf("SKWD", "Failed to encode skwd-wall-v2 config: %v", err)
-			return
-		}
-		// Atomic temp+rename so walld (or a crash) never observes a half-written file.
-		tmp := fmt.Sprintf("%s.tmp.%d.%d", cfgPath, os.Getpid(), time.Now().UnixNano())
-		defer os.Remove(tmp)
-		if err := os.WriteFile(tmp, out, 0600); err != nil {
+		if err := writeJSONAtomic(cfgPath, root); err != nil {
 			logger.Warnf("SKWD", "Failed to write skwd-wall-v2 config: %v", err)
-			return
-		}
-		if err := os.Rename(tmp, cfgPath); err != nil {
-			logger.Warnf("SKWD", "Failed to finalize skwd-wall-v2 config: %v", err)
-			return
+			return false
 		}
 		logger.Infof("SKWD", "Configured skwd-wall-v2 settings in %s", cfgPath)
 	}
+	return colorsChanged
 }
 
 // EnsureRunning starts skwd-walld if it is not already running and rate limits respawns.

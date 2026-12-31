@@ -248,7 +248,9 @@ func TriggerScanForPaths(paths []string) error {
 	args = append(args, "--scan-request-id", fmt.Sprintf("matus-%d-%d", time.Now().UnixNano(), scanSeq.Add(1)))
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, args...).CombinedOutput()
+	cmd := exec.CommandContext(ctx, bin, args...)
+	cmd.Env = walldEnv(false)
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		logger.Warnf("SKWD", "wall-scan delta failed: %v (%s)", err, string(out))
 		return err
@@ -726,7 +728,7 @@ func (s *Service) handleSyncFolders(client net.Conn, raw []byte) error {
 		}
 		_ = json.Unmarshal(rawCopy, &req)
 		prevFolders := s.swapSyncedFolders(req.Folders)
-		ensureSkwdConfig(s.supervisor.batteryMode(), req.Folders)
+		ensureSkwdConfig(s.supervisor.batteryMode(), req.Folders, nil)
 
 		if len(req.Folders) > 0 {
 			if added := newlyAddedFolders(prevFolders, req.Folders); len(added) > 0 {

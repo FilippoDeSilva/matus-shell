@@ -17,6 +17,10 @@ HubPageBase {
 
     property string validationError: ""
 
+    readonly property string _activeSkwdShader: MatusConfig.wallpaper.skwdTransition || "random"
+    readonly property var _colourSpec: MatusWallpaperService.skwdTransitionColorSpec(root._activeSkwdShader)
+    readonly property string _colourSource: MatusWallpaperService.skwdTransitionColorSource(root._activeSkwdShader)
+
     function validateAndResolveWorkshopPath(rawPath) {
         if (!rawPath || rawPath.trim().length === 0)
             return ""
@@ -450,6 +454,70 @@ HubPageBase {
                 type: MatusAnim.DefaultEffects
             }
         }
+    }
+
+    // Contextual Transition Colour Controls (shown when a colourable skwd transition is selected)
+    MatusConnectedRow {
+        visible: MatusConfig.wallpaper.enabled && !MatusConfig.wallpaper.parallaxEnabled && root._colourSpec !== null
+        active: true
+        interactive: false
+        iconName: "palette"
+        title: "Transition colours"
+        subtitle: root._colourSource === "palette" ? "Matches your active Material 3 theme palette" : "Using built-in colours for this transition"
+
+        rightChildren: [
+            MatusConnectedButton {
+                mode: MatusConnectedButton.Mode.TextOnly
+                tone: root.tone
+                model: ["Original", "Theme"]
+                currentIndex: root._colourSource === "palette" ? 1 : 0
+                onSelected: function (index) {
+                    MatusWallpaperService.setSkwdTransitionColorSource(root._activeSkwdShader, index === 1 ? "palette" : "original")
+                }
+            }
+        ]
+    }
+
+    // Theme palette preview row when "Theme" mode is active
+    MatusConnectedRow {
+        visible: MatusConfig.wallpaper.enabled && !MatusConfig.wallpaper.parallaxEnabled && root._colourSpec !== null && root._colourSource === "palette"
+        active: true
+        interactive: false
+        iconName: "auto_awesome"
+        title: "Active theme swatches"
+        subtitle: "Synced automatically with Matugen"
+
+        rightChildren: [
+            Row {
+                spacing: Math.round(10 * Theming.spacingMultiplier)
+
+                Repeater {
+                    model: root._colourSpec ? root._colourSpec.slots : []
+
+                    Row {
+                        required property var modelData
+
+                        spacing: Math.round(6 * Theming.spacingMultiplier)
+
+                        Rectangle {
+                            width: Math.round(18 * Theming.paddingMultiplier)
+                            height: width
+                            radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: MatusWallpaperService.skwdTransitionSlotPaletteColor(modelData.role)
+                        }
+
+                        MatusText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            size: Theming.fontSizeSmallest
+                            weight: MatusText.Weight.Medium
+                            color: root.tone ? root.tone.on : Theming.surfaceOn
+                        }
+                    }
+                }
+            }
+        ]
     }
 
     // Section 3: Live Desktop Preview
