@@ -182,6 +182,13 @@ Item {
             root.closeInstant()
         }
 
+        function onOcrRequested() {
+            if (!root.snipOpen)
+                return
+            // Skip disarm: ScreenOcr.openMode() re-arms immediately and handler order is undefined
+            root.closeInstant()
+        }
+
         target: MatusOverlays
     }
 
@@ -256,6 +263,7 @@ Item {
             screen: modelData
             host: root
             freezeFrame: true
+            activeTool: MatusOverlays.AreaTool.Screenshot
             windowNamespace: "matushell:snip"
             onCancelled: root.close()
             onConfirmed: function (screenItem, monitorName, cropX, cropY, cropWidth, cropHeight) {

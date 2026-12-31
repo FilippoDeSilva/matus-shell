@@ -8,6 +8,13 @@ import qs.Services
 Singleton {
     id: root
 
+    enum AreaTool {
+        Screenshot,
+        Record,
+        ColorPicker,
+        CaptureText
+    }
+
     property int activePopups: 0
     property int pendingBarReveals: 0
     property var barContent: null
@@ -31,6 +38,7 @@ Singleton {
     signal confirmUnpinTaskbarApp(string appId)
     signal pickColor
     signal snipRequested(int mode)
+    signal ocrRequested(int mode)
     signal recordRequested(int mode)
     signal recordFullscreenNow
     signal showTextOsd(string icon, string text)
@@ -276,14 +284,16 @@ Singleton {
     Timer {
         id: toolSwitchTimer
 
-        property int targetTool: 0
+        property int targetTool: MatusOverlays.AreaTool.Screenshot
 
         interval: 50
         onTriggered: {
-            if (targetTool === 1)
+            if (targetTool === MatusOverlays.AreaTool.Record)
                 root.recordRequested(0)
-            else if (targetTool === 2)
+            else if (targetTool === MatusOverlays.AreaTool.ColorPicker)
                 root.pickColor()
+            else if (targetTool === MatusOverlays.AreaTool.CaptureText)
+                root.ocrRequested(0)
             else
                 root.snipRequested(0)
         }

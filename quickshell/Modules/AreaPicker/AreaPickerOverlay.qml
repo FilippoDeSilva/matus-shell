@@ -19,7 +19,7 @@ PanelWindow {
     property var host: null
     property bool freezeFrame: false
     property string windowNamespace: "matushell:snip"
-    property int activeTool: root.freezeFrame ? 0 : 1
+    property int activeTool: root.freezeFrame ? MatusOverlays.AreaTool.Screenshot : MatusOverlays.AreaTool.Record
     property int pickerMode: 0 // 0 = Area, 1 = Fullscreen
 
     readonly property var _monitor: Hyprland.monitorFor(root.screen)
@@ -634,7 +634,7 @@ PanelWindow {
                 anchors.left: pill.right
                 anchors.leftMargin: Theming.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
-                iconName: root.activeTool === 1 ? "videocam" : (root.activeTool === 2 ? "colorize" : "photo_camera")
+                iconName: (root.activeTool >= 0 && root.activeTool < model.length) ? model[root.activeTool].icon : "photo_camera"
                 fabSize: Math.round(52 * Theming.paddingMultiplier)
                 itemHeight: Math.round(44 * Theming.paddingMultiplier)
                 buttonSize: MatusButton.Size.L
@@ -653,6 +653,10 @@ PanelWindow {
                     {
                         icon: "colorize",
                         label: "Color Picker"
+                    },
+                    {
+                        icon: "document_scanner",
+                        label: "Capture Text"
                     }
                 ]
 
