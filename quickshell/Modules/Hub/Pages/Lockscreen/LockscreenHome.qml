@@ -130,32 +130,52 @@ HubPageBase {
         configKey: "lockscreen.parallaxEnabled"
     }
 
-    // Element Transparency Section
+    // Element Preview Section
     HubSectionHeader {
-        text: "Element Transparency"
+        text: "Element Preview"
     }
 
-    // Live elements illustrator (visibility + transparency preview)
+    // Live elements illustrator (shared shell surface, shadow, border, and transparency)
     LockComponents.LockElementsIllustrator {
         tone: root.tone
     }
 
-    MatusSliderRow {
-        id: elementTransparencySlider
+    HubNoticeBanner {
+        first: true
+        tone: root.tone
+        icon: "info"
+        title: "Shared shell styling"
+        subtitle: "Lockscreen element surface, shadow, border, and transparency are shared with your shell Appearance settings."
+    }
 
-        connected: true
-        Layout.fillWidth: true
-        title: "Element transparency"
-        subtitle: "Password field, tools, power menu, toast, and notification background opacity"
-        iconName: "layers"
-        mode: MatusSliderRow.Mode.Title
-        revealActive: root.revealActive
-        configKey: "lockscreen.elementTransparency"
-        value: MatusConfig.lockscreen.elementTransparency
-        minValue: 10
-        maxValue: 100
-        unit: "%"
-        defaultValue: 88
+    HubNavRow {
+        last: true
+        tone: root.tone
+        iconName: "palette"
+        title: "Appearance Settings"
+        subtitle: "Configure shell surface, shadow, border, and transparency"
+        onClicked: root.hubState.openRoute("style/appearance")
+    }
+
+    MatusConnectedRow {
+        interactive: false
+        iconName: "smart_button"
+        title: "Button style"
+        active: true
+        subtitle: MatusConfig.lockscreen.buttonStyle === "simple" ? "Simple (minimal floating icons with no background shape)" : "Material (opaque primary container circle morphing on hover)"
+
+        rightChildren: [
+            MatusConnectedButton {
+                mode: MatusConnectedButton.Mode.TextOnly
+                model: ["Material", "Simple"]
+                currentIndex: MatusConfig.lockscreen.buttonStyle === "simple" ? 1 : 0
+                onSelected: function (index) {
+                    const style = index === 1 ? "simple" : "material"
+                    MatusConfig.lockscreen.buttonStyle = style
+                    MatusLogger.log("Set", "Lockscreen button style: " + style)
+                }
+            }
+        ]
     }
 
     // Element Visibility Section

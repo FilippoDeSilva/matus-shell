@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell.Widgets
 import qs.Core
 import qs.Services
 import qs.Components.Animations
@@ -11,6 +11,11 @@ import qs.Modules.Notifications.Components as NotifComponents
 
 Item {
     id: root
+
+    property Item backdrop: null
+    property Item materialFrost: null
+    readonly property bool overflowVisible: overflowPill.visible && overflowPill.width > 0 && overflowPill.height > 0
+    readonly property rect overflowRect: Qt.rect(mainLayout.x + overflowPill.x, mainLayout.y + overflowPill.y, overflowPill.width, overflowPill.height)
 
     // Keep persisted history visible on the lock screen even under DND
     readonly property var _activeItems: MatusNotificationService.dndEnabled || MatusNotificationService.notifications.length === 0 ? MatusNotificationService.historyList : MatusNotificationService.notifications
@@ -22,7 +27,7 @@ Item {
 
     readonly property int _cardWidth: Math.round(380 * Theming.paddingMultiplier)
     readonly property real _peek: Math.round(14 * Theming.paddingMultiplier)
-    readonly property real _fanGap: 0
+    readonly property real _fanGap: Math.round(4 * Theming.spacingMultiplier)
     readonly property real _minCardHeight: Math.round(74 * Theming.paddingMultiplier)
     property var _cardHeights: []
 
@@ -161,29 +166,66 @@ Item {
                     Component.onCompleted: root._noteCardHeight(cardItem.index, cardItem._targetHeight)
                     on_TargetHeightChanged: root._noteCardHeight(cardItem.index, cardItem._targetHeight)
 
-                    // Shadowed glass card background (decoupled from text)
-                    Rectangle {
-                        id: cardBg
-
-                        readonly property real _baseAlpha: (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100
+                    // Frosted wallpaper slice behind the card in translucent Material mode
+                    ClippingRectangle {
+                        id: cardFrost
 
                         anchors.fill: parent
-                        color: cardItem._isCritical ? Theming.withAlpha(Theming.errorContainer, 0.90) : Theming.withAlpha(Theming.surfaceContainerHigh, cardBg._baseAlpha)
-                        border.width: 1
-                        border.color: cardItem._isCritical ? Theming.withAlpha(Theming.error, 0.5) : Theming.withAlpha(Theming.outlineVariant, 0.35)
+                        z: -2
+                        color: "transparent"
+                        visible: root.materialFrost !== null && !Theming.liquidGlassActive && cardBgGroup._alpha < 0.999
+                        topLeftRadius: cardBg.topLeftRadius
+                        topRightRadius: cardBg.topRightRadius
+                        bottomLeftRadius: cardBg.bottomLeftRadius
+                        bottomRightRadius: cardBg.bottomRightRadius
 
-                        topLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
-                        topRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
-                        bottomLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
-                        bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
+                        ShaderEffectSource {
+                            anchors.fill: parent
+                            sourceItem: root.materialFrost
+                            sourceRect: Qt.rect(root.x + mainLayout.x + deckContainer.x + cardItem.x, root.y + mainLayout.y + deckContainer.y + cardItem.y, cardFrost.width, cardFrost.height)
+                            live: cardFrost.visible
+                            smooth: true
+                            recursive: false
+                        }
+                    }
 
-                        layer.enabled: MatusConfig.appearance.shadowsEnabled && !(root._fanProgress > 0 && root._fanProgress < 1)
-                        layer.smooth: true
-                        layer.effect: MultiEffect {
-                            shadowEnabled: MatusConfig.appearance.shadowsEnabled
-                            blurMax: Theming.shellShadowBlurMax
-                            shadowColor: Theming.shellShadowColor
-                            shadowOpacity: Theming.shellShadowOpacity
+                    // Shadowed glass card background (decoupled from text; group-opacity keeps Material shadow from bleeding through)
+                    Item {
+                        id: cardBgGroup
+
+                        readonly property real _alpha: cardItem._isCritical ? 0.90 : Theming.shellSurfaceOpacity
+                        readonly property real _pad: (!Theming.liquidGlassActive && MatusConfig.appearance.shadowsEnabled) ? Math.ceil(Theming.shellShadowBlurMax) : 0
+
+                        x: -cardBgGroup._pad
+                        y: -cardBgGroup._pad
+                        width: parent.width + cardBgGroup._pad * 2
+                        height: parent.height + cardBgGroup._pad * 2
+                        opacity: Theming.liquidGlassActive ? 1.0 : cardBgGroup._alpha
+                        layer.enabled: visible && !Theming.liquidGlassActive && cardBgGroup._alpha < 0.999
+
+                        MatusLiquidGlassContainer {
+                            id: cardBg
+
+                            x: cardBgGroup._pad
+                            y: cardBgGroup._pad
+                            width: cardBgGroup.width - cardBgGroup._pad * 2
+                            height: cardBgGroup.height - cardBgGroup._pad * 2
+                            backdrop: root.backdrop
+                            tint: cardItem._isCritical ? Theming.errorContainer : Theming.surface
+                            materialColor: cardItem._isCritical ? Theming.errorContainer : Theming.surface
+                            materialBorderWidth: Theming.shellBorderEnabled ? Theming.shellBorderWidth : 0
+                            materialBorderColor: cardItem._isCritical ? Theming.withAlpha(Theming.error, 0.5) : Theming.shellBorderLayerColor
+
+                            topLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
+                            topRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._topFree
+                            bottomLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
+                            bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * cardItem._bottomFree
+                        }
+
+                        MatusShellShadow {
+                            anchors.fill: cardBg
+                            radius: cardBg.radius
+                            color: Theming.withAlpha(Theming.shellShadowColor, Theming.shellShadowOpacity * 0.35)
                         }
                     }
 
@@ -266,25 +308,6 @@ Item {
             visible: root._remainingCount > 0
             implicitWidth: pillLayout.implicitWidth + Math.round(24 * Theming.paddingMultiplier)
             implicitHeight: Math.round(28 * Theming.paddingMultiplier)
-
-            Rectangle {
-                id: overflowPillBg
-
-                anchors.fill: parent
-                radius: Theming.radiusPill
-                color: Theming.withAlpha(Theming.surfaceContainerHigh, (MatusConfig.configLoaded ? MatusConfig.lockscreen.elementTransparency : 88) / 100)
-                border.width: 1
-                border.color: Theming.withAlpha(Theming.outlineVariant, 0.4)
-
-                layer.enabled: overflowPill.visible && MatusConfig.appearance.shadowsEnabled
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    shadowEnabled: MatusConfig.appearance.shadowsEnabled
-                    blurMax: Theming.shellShadowBlurMax
-                    shadowColor: Theming.shellShadowColor
-                    shadowOpacity: Theming.shellShadowOpacity
-                }
-            }
 
             RowLayout {
                 id: pillLayout

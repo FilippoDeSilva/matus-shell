@@ -85,17 +85,14 @@ Singleton {
         },
         {
             route: "lockscreen",
-            section: "ELEMENT TRANSPARENCY",
-            title: "Element transparency",
-            subtitle: "Password field, tools, power menu, toast, and notification background opacity",
-            keywords: "lockscreen element transparency password tools opacity",
-            controlType: "slider",
-            iconName: "layers",
-            configKey: "lockscreen.elementTransparency",
-            from: 10,
-            to: 100,
-            unit: "%",
-            defaultValue: 88
+            section: "ELEMENT PREVIEW",
+            title: "Button style",
+            subtitle: "Lockscreen quick tools and power button style",
+            keywords: "lockscreen button style material simple quick tools power",
+            controlType: "option",
+            iconName: "smart_button",
+            configKey: "lockscreen.buttonStyle",
+            options: ["material", "simple"]
         },
         {
             route: "lockscreen",
