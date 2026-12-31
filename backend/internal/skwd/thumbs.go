@@ -152,9 +152,29 @@ func thumbKind(path string) string {
 	return wallKindStatic
 }
 
-// ResolveThumbPaths recomputes the expected skwd thumb paths for a file by
-// library-relative naming. Returns "" when the file is outside the library
-// (scan rejects it, so no thumb will exist).
+// primaryWallpaperDir returns skwd-wall-v2's configured paths.wallpaper
+// directory, falling back to ~/Pictures/Wallpapers (walld default).
+func primaryWallpaperDir() string {
+	if data, err := os.ReadFile(skwdConfigPath()); err == nil {
+		var cfg struct {
+			Paths struct {
+				Wallpaper string `json:"wallpaper"`
+			} `json:"paths"`
+		}
+		if err := json.Unmarshal(data, &cfg); err == nil {
+			if clean := cleanPath(cfg.Paths.Wallpaper); clean != "" {
+				return clean
+			}
+		}
+	}
+	return filepath.Join(userHomeDir(), "Pictures", "Wallpapers")
+}
+
+// ResolveThumbPaths recomputes the expected skwd thumb paths for a file.
+// Files under the primary paths.wallpaper folder use library-relative naming;
+// files under extra library.folders use upstream source-<hex> hashing.
+// Returns "" when the file is outside the library (scan rejects it, so no
+// thumb will exist).
 func ResolveThumbPaths(path string) (thumb, thumbSM, kind string) {
 	clean := cleanPath(path)
 	kind = thumbKind(clean)
@@ -183,8 +203,14 @@ func ResolveThumbPaths(path string) (thumb, thumbSM, kind string) {
 	if best == "" {
 		return "", "", kind
 	}
-	rel := strings.TrimPrefix(strings.TrimPrefix(abs, best), "/")
-	name := ThumbName(rel)
+	var name string
+	primary := primaryWallpaperDir()
+	if best == primary || strings.HasPrefix(abs, primary+"/") {
+		rel := strings.TrimPrefix(strings.TrimPrefix(abs, primary), "/")
+		name = ThumbName(rel)
+	} else {
+		name = sourceThumbName(abs)
+	}
 	if name == "" {
 		return "", "", kind
 	}
@@ -205,8 +231,10 @@ func ResolveThumbSM(path string) string {
 	return ""
 }
 
-// TriggerScanForPaths runs a delta scan for files (walld must be running).
-// It reports over the walld socket; callers wait for scan_done with the id.
+// TriggerScanForPaths runs a delta scan for files. skwd-wall-scan writes
+// wall.sqlite and thumbnail caches directly, so it works both standalone
+// (parallax mode, no wall.sock) and while walld is running (reports scan_done
+// over wall.sock).
 func TriggerScanForPaths(paths []string) error {
 	if len(paths) == 0 {
 		return nil
@@ -617,9 +645,6 @@ func (s *Service) refreshConnectedIndex(logLabel string) {
 	if s.client == nil || !s.client.IsConnected() {
 		return
 	}
-	if !walldWantedByConfig() {
-		s.startOrResetIndexSession()
-	}
 	if err := s.refreshThumbIndex(); err != nil {
 		logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
 	}
@@ -665,18 +690,26 @@ func (s *Service) runScanAndRefresh(paths []string, logLabel string, trackInFlig
 		}
 	}
 
-	if s.client != nil && s.supervisor != nil {
-		s.ensureWalldForIndex()
-	}
 	seqBefore := s.scanDoneSeq.Load()
 	if err := s.runScan(paths); err != nil {
 		logger.Warnf("SKWD", "%s failed (%d paths): %v", logLabel, len(paths), err)
 		return err
 	}
-	if s.client != nil && s.client.IsConnected() && s.scanDoneSeq.Load() == seqBefore {
-		if err := s.refreshThumbIndex(); err != nil {
-			logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+	if s.client != nil && s.client.IsConnected() {
+		if s.scanDoneSeq.Load() == seqBefore {
+			if err := s.refreshThumbIndex(); err != nil {
+				logger.Debugf("SKWD", "%s wall.list refresh failed: %v", logLabel, err)
+			}
 		}
+		for _, clean := range paths {
+			if _, ok := s.lookupThumb(clean); !ok {
+				s.broadcastLegacyThumb(clean)
+			}
+		}
+		return nil
+	}
+	for _, clean := range paths {
+		s.broadcastLegacyThumb(clean)
 	}
 	return nil
 }
@@ -812,12 +845,7 @@ func (s *Service) flushScanBatch() {
 	if s.supervisor != nil {
 		EnsureSkwdConfig(s.supervisor.batteryMode())
 	}
-	if err := s.runScanAndRefresh(batch, "ensure_thumb batch scan", false); err != nil {
-		return
-	}
-	for _, clean := range batch {
-		s.broadcastLegacyThumb(clean)
-	}
+	_ = s.runScanAndRefresh(batch, "ensure_thumb batch scan", false)
 }
 
 // handleEnsureThumb queues a coalesced skwd delta scan and broadcasts

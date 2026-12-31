@@ -52,17 +52,46 @@ func TestThumbKindGIFAsStatic(t *testing.T) {
 	}
 }
 
-func TestResolveThumbPaths(t *testing.T) {
-	cacheDir := t.TempDir()
-	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
+func TestSourceThumbNameMatchesRustDefaultHasher(t *testing.T) {
+	// Reference outputs from rustc std::hash::DefaultHasher::new() + str::hash + finish().
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"", "source-30406ea523c53def"},
+		{"a", "source-719b50b9a4f0e9f3"},
+		{"/extra/walls/aurora.png", "source-b7a27f987ee457bb"},
+		{"/extra/walls/sub/clip.mp4", "source-61b410ce2bb28597"},
+		{"/mnt/media/Wallpapers/wallhaven-1qgk7w_3840x2160.jpg", "source-237be71bf3b1579a"},
+		{"/home/marv/Wallpapers/日本語.png", "source-60ea0dbaf6679ed7"},
+	}
+	for _, tc := range tests {
+		if got := sourceThumbName(tc.in); got != tc.want {
+			t.Errorf("sourceThumbName(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
 
+func TestResolveThumbPaths(t *testing.T) {
+	tmpHome := t.TempDir()
+	primaryDir := filepath.Join(tmpHome, "Pictures", "Wallpapers")
+	extraDir := filepath.Join(tmpHome, "ExtraWalls")
+	cacheDir := t.TempDir()
 	configDir := t.TempDir()
+
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 
 	matusDir := filepath.Join(configDir, "matushell")
 	_ = os.MkdirAll(matusDir, 0700)
-	cfgJSON := `{"wallpaper": {"directories": ["/home/test/Wallpapers"]}}`
+	cfgJSON := `{"wallpaper": {"directories": ["` + primaryDir + `", "` + extraDir + `"]}}`
 	_ = os.WriteFile(filepath.Join(matusDir, "config.json"), []byte(cfgJSON), 0600)
+
+	extraImg := filepath.Join(extraDir, "aurora.png")
+	extraImgName := sourceThumbName(extraImg)
+	extraVid := filepath.Join(extraDir, "nested", "clip.mp4")
+	extraVidName := sourceThumbName(extraVid)
 
 	tests := []struct {
 		name        string
@@ -72,29 +101,43 @@ func TestResolveThumbPaths(t *testing.T) {
 		wantKind    string
 	}{
 		{
-			name:        "standard image",
-			path:        "/home/test/Wallpapers/nature.jpg",
+			name:        "primary default image",
+			path:        filepath.Join(primaryDir, "nature.jpg"),
 			wantThumb:   filepath.Join(cacheDir, "thumbs", "nature.webp"),
 			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "nature.webp"),
 			wantKind:    wallKindStatic,
 		},
 		{
-			name:        "video",
-			path:        "/home/test/Wallpapers/clip.mp4",
+			name:        "primary default video",
+			path:        filepath.Join(primaryDir, "clip.mp4"),
 			wantThumb:   filepath.Join(cacheDir, "video-thumbs", "clip.webp"),
 			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "vid--clip.webp"),
 			wantKind:    wallKindVideo,
 		},
 		{
-			name:        "subdirectories",
-			path:        "/home/test/Wallpapers/landscapes/mountains/everest.png",
+			name:        "primary default subdirectories",
+			path:        filepath.Join(primaryDir, "landscapes", "mountains", "everest.png"),
 			wantThumb:   filepath.Join(cacheDir, "thumbs", "landscapes--mountains--everest.webp"),
 			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "landscapes--mountains--everest.webp"),
 			wantKind:    wallKindStatic,
 		},
 		{
+			name:        "extra folder image uses source hash",
+			path:        extraImg,
+			wantThumb:   filepath.Join(cacheDir, "thumbs", extraImgName+".webp"),
+			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", extraImgName+".webp"),
+			wantKind:    wallKindStatic,
+		},
+		{
+			name:        "extra folder video uses source hash",
+			path:        extraVid,
+			wantThumb:   filepath.Join(cacheDir, "video-thumbs", extraVidName+".webp"),
+			wantThumbSM: filepath.Join(cacheDir, "thumbs-sm", "vid--"+extraVidName+".webp"),
+			wantKind:    wallKindVideo,
+		},
+		{
 			name:        "out-of-library path",
-			path:        "/home/test/OtherDir/outside.png",
+			path:        filepath.Join(tmpHome, "OtherDir", "outside.png"),
 			wantThumb:   "",
 			wantThumbSM: "",
 			wantKind:    wallKindStatic,
@@ -159,6 +202,7 @@ func TestResolveImage(t *testing.T) {
 	_ = os.MkdirAll(matusDir, 0700)
 	cfgJSON := `{"wallpaper": {"directories": ["` + wallDir + `"]}}`
 	_ = os.WriteFile(filepath.Join(matusDir, "config.json"), []byte(cfgJSON), 0600)
+	seedConfig(t, `{"paths":{"wallpaper":"`+wallDir+`"}}`)
 
 	// Seed a thumbs-sm file for a still wallpaper.
 	stillPath := filepath.Join(wallDir, "still.png")
@@ -213,13 +257,13 @@ func TestEnsureThumbAndPosterHandlers(t *testing.T) {
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
 		0600,
 	)
-
 	t.Setenv("HOME", tmpDir)
 	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(tmpDir, "cache"))
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
 	t.Setenv("PATH", t.TempDir())
+	seedConfig(t, `{"paths":{"wallpaper":"`+wallDir+`"}}`)
 
 	sockPath := filepath.Join(tmpDir, "matus_thumb_test.sock")
 	srv := server.New(sockPath)
@@ -498,12 +542,12 @@ func TestEnsureThumbBatchAndDedupe(t *testing.T) {
 		[]byte(`{"wallpaper":{"directories":["`+wallDir+`"]}}`),
 		0600,
 	)
-
 	t.Setenv("HOME", tmpDir)
 	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
 	t.Setenv("XDG_CONFIG_HOME", configDir)
 	t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
 	t.Setenv("PATH", t.TempDir())
+	seedConfig(t, `{"paths":{"wallpaper":"`+wallDir+`"}}`)
 
 	daemonSock := filepath.Join(tmpDir, "matus_batch_test.sock")
 	srv := server.New(daemonSock)
@@ -1010,5 +1054,146 @@ func TestFlushScanBatchBroadcastsThumbScanDoneOnFailure(t *testing.T) {
 	paths, ok := dataMap["paths"].([]any)
 	if !ok || len(paths) != 1 || paths[0] != target {
 		t.Fatalf("thumb_scan_done paths = %v, want [%s]", dataMap["paths"], target)
+	}
+}
+
+func TestRunScanAndRefreshStandaloneInParallaxMode(t *testing.T) {
+	cases := []struct {
+		name  string
+		label string
+		extra bool
+		file  string
+		kind  string
+	}{
+		{
+			name:  "ensure_thumb batch scan for still image",
+			label: "ensure_thumb batch scan",
+			file:  "aurora.png",
+			kind:  wallKindStatic,
+		},
+		{
+			name:  "proactive folder scan for video",
+			label: "proactive folder scan",
+			file:  "waves.mp4",
+			kind:  wallKindVideo,
+		},
+		{
+			name:  "extra library folder still image uses source hash",
+			label: "ensure_thumb batch scan",
+			extra: true,
+			file:  "extra-aurora.png",
+			kind:  wallKindStatic,
+		},
+		{
+			name:  "extra library folder video uses source hash",
+			label: "proactive folder scan",
+			extra: true,
+			file:  "extra-waves.mp4",
+			kind:  wallKindVideo,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tmpDir := t.TempDir()
+			binDir := filepath.Join(tmpDir, "bin")
+			cacheDir := filepath.Join(tmpDir, "skwd-cache")
+			configDir := filepath.Join(tmpDir, "config")
+			primaryDir := filepath.Join(tmpDir, "Pictures", "Wallpapers")
+			extraDir := filepath.Join(tmpDir, "ExtraWalls")
+			wallDir := primaryDir
+			if tc.extra {
+				wallDir = extraDir
+			}
+			spawnMarker := filepath.Join(tmpDir, "walld-spawned")
+			_ = os.MkdirAll(binDir, 0755)
+			_ = os.MkdirAll(primaryDir, 0755)
+			_ = os.MkdirAll(extraDir, 0755)
+			_ = os.MkdirAll(filepath.Join(configDir, "matushell"), 0700)
+			_ = os.WriteFile(
+				filepath.Join(configDir, "matushell", "config.json"),
+				[]byte(`{"wallpaper":{"enabled":true,"parallaxEnabled":true,"directories":["`+primaryDir+`","`+extraDir+`"]}}`),
+				0600,
+			)
+
+			// Fake skwd-walld that leaves a marker if spawned.
+			fakeWalld := filepath.Join(binDir, "skwd-walld")
+			if err := os.WriteFile(fakeWalld, []byte("#!/bin/sh\ntouch "+spawnMarker+"\nexec sleep 30\n"), 0755); err != nil {
+				t.Fatalf("write fake walld: %v", err)
+			}
+
+			t.Setenv("HOME", tmpDir)
+			t.Setenv("XDG_RUNTIME_DIR", tmpDir)
+			t.Setenv("XDG_CONFIG_HOME", configDir)
+			t.Setenv("SKWD_WALL_V2_CACHE", cacheDir)
+			t.Setenv("PATH", binDir)
+
+			sockDir, err := os.MkdirTemp("", "matus-scan-*")
+			if err != nil {
+				t.Fatalf("mkdirtemp sock: %v", err)
+			}
+			t.Cleanup(func() { _ = os.RemoveAll(sockDir) })
+			daemonSock := filepath.Join(sockDir, "s.sock")
+			srv := server.New(daemonSock)
+			if err := srv.Start(); err != nil {
+				t.Fatalf("start daemon server: %v", err)
+			}
+			defer func() { _ = srv.Close() }()
+
+			svc := New(srv)
+			defer svc.Close()
+
+			wpPath := filepath.Join(wallDir, tc.file)
+			_ = os.WriteFile(wpPath, []byte("media"), 0644)
+			wantThumb, wantThumbSM, gotKind := ResolveThumbPaths(wpPath)
+			if gotKind != tc.kind {
+				t.Fatalf("ResolveThumbPaths kind = %q, want %q", gotKind, tc.kind)
+			}
+			if tc.extra {
+				wantName := sourceThumbName(wpPath)
+				if !strings.Contains(wantThumb, wantName+".webp") || !strings.Contains(wantThumbSM, wantName+".webp") {
+					t.Fatalf("expected source hash %q in resolved thumbs (%q, %q)", wantName, wantThumb, wantThumbSM)
+				}
+			}
+
+			svc.scanFn = func(paths []string) error {
+				for _, p := range paths {
+					th, tsm, _ := ResolveThumbPaths(p)
+					_ = os.MkdirAll(filepath.Dir(th), 0755)
+					_ = os.MkdirAll(filepath.Dir(tsm), 0755)
+					_ = os.WriteFile(th, []byte("thumb"), 0644)
+					_ = os.WriteFile(tsm, []byte("thumb-sm"), 0644)
+				}
+				return nil
+			}
+
+			conn, err := net.Dial("unix", daemonSock)
+			if err != nil {
+				t.Fatalf("dial daemon: %v", err)
+			}
+			defer func() { _ = conn.Close() }()
+			_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+			reader := bufio.NewReader(conn)
+
+			if err := svc.runScanAndRefresh([]string{wpPath}, tc.label, tc.label == "proactive folder scan"); err != nil {
+				t.Fatalf("runScanAndRefresh: %v", err)
+			}
+
+			if svc.supervisor.IsRunning() {
+				t.Fatal("skwd-walld must not be running after standalone scan in parallax mode")
+			}
+			if _, err := os.Stat(spawnMarker); err == nil {
+				t.Fatal("skwd-walld binary was spawned during standalone scan in parallax mode")
+			}
+
+			msg := waitForReply(t, reader, "thumb_ready")
+			dataMap, ok := msg.Data.(map[string]any)
+			if !ok {
+				t.Fatalf("unexpected thumb_ready data: %+v", msg.Data)
+			}
+			if dataMap["path"] != wpPath || dataMap["thumb"] != wantThumb || dataMap["thumb_sm"] != wantThumbSM {
+				t.Errorf("thumb_ready = %+v, want path=%s thumb=%s thumb_sm=%s", dataMap, wpPath, wantThumb, wantThumbSM)
+			}
+		})
 	}
 }
