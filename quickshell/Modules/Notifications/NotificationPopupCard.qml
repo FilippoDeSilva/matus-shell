@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import "MarkdownDetect.js" as MarkdownDetect
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import qs.Core
 import qs.Services
@@ -17,10 +18,12 @@ Item {
 
     required property var modelData
     required property int index
+    property Item backdrop: null
     property int relativeTimeTick: 0
     readonly property var notifData: modelData || null
     readonly property bool hovered: hoverArea.containsMouse || chevronBtn.hovered
     readonly property bool dragActive: swipeHandler.active
+    readonly property real presence: 1.0 - root._depart
 
     readonly property bool _isCritical: notifData ? notifData.isCritical : false
     readonly property int _cardWidth: 380
@@ -38,14 +41,18 @@ Item {
     readonly property bool _atLeft: ListView.view ? ListView.view.atLeft : false
     readonly property bool _growDown: ListView.view ? ListView.view.growDown : false
     readonly property int _restX: ListView.view ? ListView.view.contentX : root._leftSwipeBuffer
-    readonly property bool _isBottom: root.index === 0
-    readonly property bool _isTop: ListView.view ? (root.index >= ListView.view.count - 1) : true
     readonly property real _depart: (root.dragActive || root._removing || root._snapping) && root._swipeThreshold > 0 ? Math.min(1, Math.abs(contentItem.x) / root._swipeThreshold) : 0
+    readonly property real _leadingNeighborPresence: ListView.view ? ListView.view.presenceFor(root.index - 1) : 0
+    readonly property real _trailingNeighborPresence: ListView.view ? ListView.view.presenceFor(root.index + 1) : 0
+    readonly property real _topNeighborPresence: root._growDown ? root._leadingNeighborPresence : root._trailingNeighborPresence
+    readonly property real _bottomNeighborPresence: root._growDown ? root._trailingNeighborPresence : root._leadingNeighborPresence
     readonly property real _groupAmount: ListView.view && ListView.view.count > 1 ? Math.min(1, root._fanProgress) : 0
-    readonly property real _leadingFree: Math.max(root._depart, root._isBottom ? 1.0 : (1.0 - root._groupAmount))
-    readonly property real _trailingFree: Math.max(root._depart, root._isTop ? 1.0 : (1.0 - root._groupAmount))
+    readonly property real _leadingFree: Math.max(root._depart, 1.0 - root._leadingNeighborPresence * root._groupAmount)
+    readonly property real _trailingFree: Math.max(root._depart, 1.0 - root._trailingNeighborPresence * root._groupAmount)
     readonly property real _topFree: root._growDown ? root._leadingFree : root._trailingFree
     readonly property real _bottomFree: root._growDown ? root._trailingFree : root._leadingFree
+    readonly property bool _animateTopCorners: !root.dragActive && !root._removing && !root._snapping && root._topNeighborPresence >= 0.999
+    readonly property bool _animateBottomCorners: !root.dragActive && !root._removing && !root._snapping && root._bottomNeighborPresence >= 0.999
     property bool _removing: false
     property int _lastDepth: 0
     readonly property int _depth: (root._removing || root.dragActive) ? root._lastDepth : root.index
@@ -60,8 +67,9 @@ Item {
         return MatusNotificationService.relativeTime(root.notifData ? root.notifData.createdAt : 0)
     }
     readonly property int _overshootBuffer: MatusConfig.animation.overshootEnabled ? MatusMotion.panelOvershootBuffer : 0
-    readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _cardWidth)
-    readonly property int _rightSwipeBuffer: _overshootBuffer
+    readonly property int _shadowBuffer: MatusConfig.appearance.shadowsEnabled ? Math.ceil(Theming.shellShadowBlurMax) : 0
+    readonly property int _leftSwipeBuffer: Math.max(_overshootBuffer * 4, _cardWidth, _shadowBuffer)
+    readonly property int _rightSwipeBuffer: Math.max(_overshootBuffer, _shadowBuffer)
     readonly property bool _exiting: ListView.view ? ListView.view.isExiting(root.notifData) : false
     property real _dragX: 0
     property bool _snapping: false
@@ -208,17 +216,91 @@ Item {
         width: root._cardWidth + root._leftSwipeBuffer + root._rightSwipeBuffer
         height: contentCard.height
 
-        NotificationConnectedCard {
+        Item {
             id: contentCard
 
             x: root._restX
             width: root._cardWidth
             height: root._targetCardHeight
-            topFree: root._topFree
-            bottomFree: root._bottomFree
-            animatedCorners: !root.dragActive
-            color: Theming.surface // purposely not transparent
             opacity: 1.0 - root._depth * 0.15 * (1.0 - root._fanProgress)
+
+            // Shadowed glass card background (decoupled from content; MultiEffect matches per-corner radii and translucent glass)
+            Item {
+                id: cardBgGroup
+
+                readonly property real _pad: root._shadowBuffer
+
+                x: -cardBgGroup._pad
+                y: -cardBgGroup._pad
+                width: parent.width + cardBgGroup._pad * 2
+                height: parent.height + cardBgGroup._pad * 2
+                opacity: Theming.liquidGlassActive ? 1.0 : Theming.shellSurfaceOpacity
+                layer.enabled: visible && (MatusConfig.appearance.shadowsEnabled || (!Theming.liquidGlassActive && Theming.shellSurfaceOpacity < 0.999))
+                layer.smooth: true
+
+                layer.effect: MultiEffect {
+                    shadowEnabled: MatusConfig.appearance.shadowsEnabled
+                    blurMax: Theming.shellShadowBlurMax
+                    shadowColor: Theming.shellShadowColor
+                    shadowOpacity: Theming.shellShadowOpacity
+                }
+
+                MatusLiquidGlassContainer {
+                    id: cardBg
+
+                    x: cardBgGroup._pad
+                    y: cardBgGroup._pad
+                    width: cardBgGroup.width - cardBgGroup._pad * 2
+                    height: cardBgGroup.height - cardBgGroup._pad * 2
+                    preset: ""
+                    rimEnabled: true
+                    backdrop: root.backdrop
+                    tint: Theming.surface
+                    materialColor: Theming.surface
+                    materialBorderWidth: Theming.shellBorderEnabled ? Theming.shellBorderWidth : 0
+                    materialBorderColor: Theming.shellBorderLayerColor
+                    autoTrackScenePos: false
+                    screenX: (root.ListView.view ? root.ListView.view.windowScreenX : 0) + root.x + contentItem.x + contentCard.x
+                    screenY: (root.ListView.view ? (root.ListView.view.windowScreenY + root.ListView.view.listY - root.ListView.view.contentY) : 0) + root.y + contentItem.y + contentCard.y
+
+                    topLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._topFree
+                    topRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._topFree
+                    bottomLeftRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._bottomFree
+                    bottomRightRadius: Theming.radiusTrack + (Theming.radiusLg - Theming.radiusTrack) * root._bottomFree
+
+                    Behavior on topLeftRadius {
+                        enabled: root._animateTopCorners
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on topRightRadius {
+                        enabled: root._animateTopCorners
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on bottomLeftRadius {
+                        enabled: root._animateBottomCorners
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+
+                    Behavior on bottomRightRadius {
+                        enabled: root._animateBottomCorners
+
+                        MatusAnim {
+                            type: MatusAnim.FastSpatial
+                        }
+                    }
+                }
+            }
 
             MouseArea {
                 id: hoverArea
@@ -246,6 +328,7 @@ Item {
                 anchors.top: parent.top
                 anchors.margins: Theming.panelPaddingSm
                 spacing: Theming.spacingSm
+                opacity: root._front ? 1.0 : root._fanProgress
 
                 // Header row
                 RowLayout {
@@ -311,7 +394,7 @@ Item {
                         visible: root._hasExpandableContent && root._isInteractive
                         iconName: "expand_more"
                         iconColor: Theming.surfaceOn
-                        bgColor: Theming.surfaceContainer
+                        bgColor: Theming.withAlpha(Theming.surfaceContainer, MatusConfig.appearance.layerTransparency)
                         rotation: root._expanded ? 180 : 0
                         restShape: MaterialShape.Shape.Circle
                         morphShape: MaterialShape.Shape.Circle
